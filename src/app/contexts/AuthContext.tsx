@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
+import { authService, AuthResponse } from '@/services/authService';
+import { toast } from 'sonner';
 
 interface User {
   id: string;
@@ -21,31 +23,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
   const login = async (email: string, password: string) => {
-    // Mock login - em produção, seria uma chamada à API
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    setUser({
-      id: '1',
-      name: 'João Silva',
-      email: email,
-      avatar: undefined
-    });
+    try {
+      // Chama a API de login com email e password no body
+      const response: AuthResponse = await authService.login({
+        email,
+        password
+      });
+
+      // Armazena o token
+      authService.setToken(response.token);
+
+      // Armazena o usuário
+      const userData: User = {
+        id: response.user.id,
+        name: response.user.name,
+        email: response.user.email,
+        avatar: response.user.avatar
+      };
+      setUser(userData);
+
+      toast.success('Login realizado com sucesso!');
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro ao fazer login';
+      toast.error(errorMessage);
+      throw error;
+    }
   };
 
   const register = async (name: string, email: string, password: string) => {
-    // Mock register - em produção, seria uma chamada à API
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    setUser({
-      id: '1',
-      name: name,
-      email: email,
-      avatar: undefined
-    });
+    try {
+      // Chama a API de registro com name, email e password no body
+      const response: AuthResponse = await authService.register({
+        name,
+        email,
+        password
+      });
+
+      // Armazena o token
+      authService.setToken(response.token);
+
+      // Armazena o usuário
+      const userData: User = {
+        id: response.user.id,
+        name: response.user.name,
+        email: response.user.email,
+        avatar: response.user.avatar
+      };
+      setUser(userData);
+
+      toast.success('Conta criada com sucesso!');
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro ao criar conta';
+      toast.error(errorMessage);
+      throw error;
+    }
   };
 
   const logout = () => {
+    authService.logout();
     setUser(null);
+    toast.success('Logout realizado');
   };
 
   return (
