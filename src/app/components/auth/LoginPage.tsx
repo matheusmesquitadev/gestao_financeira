@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom'; // ← ADICIONAR
 import { Button } from '@/app/components/ui/button';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
@@ -6,13 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/app
 import { useAuth } from '@/app/contexts/AuthContext';
 import { Wallet } from 'lucide-react';
 
-interface LoginPageProps {
-  onSwitchToRegister: () => void;
-  onSwitchToRecovery: () => void;
-}
-
-export function LoginPage({ onSwitchToRegister, onSwitchToRecovery }: LoginPageProps) {
+// ← REMOVER as props (interface inteira)
+export function LoginPage() {
   const { login } = useAuth();
+  const navigate = useNavigate(); // ← ADICIONAR
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -22,6 +20,7 @@ export function LoginPage({ onSwitchToRegister, onSwitchToRecovery }: LoginPageP
     setLoading(true);
     try {
       await login(email, password);
+      navigate('/dashboard'); // ← ADICIONAR - redireciona após login
     } catch (error) {
       console.error('Login error:', error);
     } finally {
@@ -67,28 +66,32 @@ export function LoginPage({ onSwitchToRegister, onSwitchToRecovery }: LoginPageP
                 required
               />
             </div>
-            <Button
-              type="button"
-              variant="link"
-              className="px-0 text-sm"
-              onClick={onSwitchToRecovery}
-            >
-              Esqueceu sua senha?
-            </Button>
+            {/* ← TROCAR onClick por Link */}
+            <Link to="/recovery">
+              <Button
+                type="button"
+                variant="link"
+                className="px-0 text-sm"
+              >
+                Esqueceu sua senha?
+              </Button>
+            </Link>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Entrando...' : 'Entrar'}
             </Button>
           </form>
           <div className="mt-4 text-center text-sm">
             Não tem uma conta?{' '}
-            <Button
-              type="button"
-              variant="link"
-              className="px-0"
-              onClick={onSwitchToRegister}
-            >
-              Criar conta
-            </Button>
+            {/* ← TROCAR onClick por Link */}
+            <Link to="/register">
+              <Button
+                type="button"
+                variant="link"
+                className="px-0"
+              >
+                Criar conta
+              </Button>
+            </Link>
           </div>
         </CardContent>
       </Card>

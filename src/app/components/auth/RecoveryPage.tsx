@@ -1,15 +1,13 @@
 import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom'; // ← ADICIONAR
 import { Button } from '@/app/components/ui/button';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { Wallet, ArrowLeft, CheckCircle2 } from 'lucide-react';
 
-interface RecoveryPageProps {
-  onSwitchToLogin: () => void;
-}
-
-export function RecoveryPage({ onSwitchToLogin }: RecoveryPageProps) {
+export function RecoveryPage() {
+  const navigate = useNavigate(); // ← ADICIONAR
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -42,7 +40,8 @@ export function RecoveryPage({ onSwitchToLogin }: RecoveryPageProps) {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={onSwitchToLogin} className="w-full">
+            {/* ← TROCAR onClick por navigate */}
+            <Button onClick={() => navigate('/login')} className="w-full">
               Voltar para login
             </Button>
           </CardContent>
@@ -81,11 +80,12 @@ export function RecoveryPage({ onSwitchToLogin }: RecoveryPageProps) {
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Enviando...' : 'Enviar link de recuperação'}
             </Button>
+            {/* ← TROCAR onClick por navigate */}
             <Button
               type="button"
               variant="ghost"
               className="w-full"
-              onClick={onSwitchToLogin}
+              onClick={() => navigate('/login')}
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Voltar para login
