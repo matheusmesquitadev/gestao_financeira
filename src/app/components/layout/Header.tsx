@@ -42,7 +42,7 @@ export function Header({ title, onProfileClick }: HeaderProps) {
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                 <Avatar>
                   <AvatarFallback className="bg-blue-600 text-white">
-                    {user ? getInitials(user.name) : 'U'}
+                    {user ? getInitials(user.nome) : 'U'}
                   </AvatarFallback>
                 </Avatar>
               </Button>
@@ -50,7 +50,7 @@ export function Header({ title, onProfileClick }: HeaderProps) {
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium">{user?.name}</p>
+                  <p className="text-sm font-medium">{user?.nome}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">{user?.email}</p>
                 </div>
               </DropdownMenuLabel>

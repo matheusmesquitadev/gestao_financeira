@@ -1,18 +1,22 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { authService, AuthResponse } from '@/services/authService';
-import { toast } from 'sonner';
+import React, { createContext, useContext, useState, ReactNode } from "react";
+import {
+  authService,
+  AuthResponse,
+  RegisterResponse,
+} from "@/services/authService";
+import { toast } from "sonner";
 
 interface User {
   id: string;
-  name: string;
+  nome: string;
   email: string;
   avatar?: string;
 }
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  login: (email: string, senha: string) => Promise<void>;
+  register: (nome: string, email: string, senha: string) => Promise<void>;
   logout: () => void;
   isAuthenticated: boolean;
 }
@@ -22,58 +26,61 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, senha: string) => {
     try {
       // Chama a API de login com email e password no body
       const response: AuthResponse = await authService.login({
         email,
-        password
+        senha
       });
 
       // Armazena o token
-      authService.setToken(response.token);
+      authService.setToken(response.access_token);
 
       // Armazena o usuário
       const userData: User = {
-        id: response.user.id,
-        name: response.user.name,
-        email: response.user.email,
-        avatar: response.user.avatar
+        id: response.usuario.id,
+        nome: response.usuario.nome,
+        email: response.usuario.email,
+        avatar: response.usuario.avatar,
       };
       setUser(userData);
-
-      toast.success('Login realizado com sucesso!');
+     
+      toast.success("Login realizado com sucesso!");
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Erro ao fazer login';
+      const errorMessage =
+        error instanceof Error ? error.message : "Erro ao fazer login";
       toast.error(errorMessage);
       throw error;
     }
   };
 
-  const register = async (name: string, email: string, password: string) => {
+  const register = async (nome: string, email: string, senha: string) => {
     try {
       // Chama a API de registro com name, email e password no body
-      const response: AuthResponse = await authService.register({
-        name,
+      const response: RegisterResponse = await authService.register({
+        nome,
         email,
-        password
+        senha,
       });
 
-      // Armazena o token
-      authService.setToken(response.token);
+      // // Armazena o token
+      // authService.setToken(response.token);
 
-      // Armazena o usuário
-      const userData: User = {
-        id: response.user.id,
-        name: response.user.name,
-        email: response.user.email,
-        avatar: response.user.avatar
-      };
-      setUser(userData);
+      // // Armazena o usuário
+      // const userData: User = {
+      //   id: response.user.id,
+      //   name: response.user.name,
+      //   email: response.user.email,
+      //   avatar: response.user.avatar
+      // };
+      // setUser(userData);
 
-      toast.success('Conta criada com sucesso!');
+      toast.success("Conta criada com sucesso!");
+      login(email, senha);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Erro ao criar conta';
+      const errorMessage =
+        error instanceof Error ? error.message : "Erro ao criar conta";
       toast.error(errorMessage);
       throw error;
     }
@@ -82,17 +89,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     authService.logout();
     setUser(null);
-    toast.success('Logout realizado');
+    toast.success("Logout realizado");
   };
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      login,
-      register,
-      logout,
-      isAuthenticated: !!user
-    }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        login,
+        register,
+        logout,
+        isAuthenticated: !!user,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -101,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 }
