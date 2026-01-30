@@ -299,9 +299,9 @@ const mockGoals: Goal[] = [
 export function AppProvider({ children }: { children: ReactNode }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [groups, setGroups] = useState<Group[]>(mockGroups);
-  const [budgets, setBudgets] = useState<Budget[]>(mockBudgets);
-  const [goals, setGoals] = useState<Goal[]>(mockGoals);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
 
   const addCategory = async (category: Omit<Category, 'id'>): Promise<void> => {
     const payload = {

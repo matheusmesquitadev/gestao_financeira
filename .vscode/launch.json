@@ -4,25 +4,36 @@
     {
       "type": "chrome",
       "request": "launch",
-      "name": "Debug Next.js (Chrome)",
-      "url": "http://localhost:3000",
+      "name": "🚀 Debug React (Chrome)",
+      "url": "http://localhost:5173",
       "webRoot": "${workspaceFolder}",
+      "sourceMaps": true,
       "sourceMapPathOverrides": {
-        "webpack://_N_E/*": "${webRoot}/*"
+        "webpack:///./*": "${webRoot}/*",
+        "webpack:///src/*": "${webRoot}/src/*",
+        "webpack:///*": "*",
+        "webpack:///./~/*": "${webRoot}/node_modules/*"
       }
     },
     {
-      "type": "node",
+      "type": "msedge",
       "request": "launch",
-      "name": "Debug Next.js Server",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
-      "console": "integratedTerminal",
-      "serverReadyAction": {
-        "pattern": "started server on .+, url: (https?://.+)",
-        "uriFormat": "%s",
-        "action": "debugWithChrome"
+      "name": "🌐 Debug React (Edge)",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}",
+      "sourceMaps": true,
+      "sourceMapPathOverrides": {
+        "webpack:///./*": "${webRoot}/*",
+        "webpack:///src/*": "${webRoot}/src/*"
       }
+    },
+    {
+      "type": "chrome",
+      "request": "attach",
+      "name": "🔗 Attach to Chrome",
+      "port": 9222,
+      "webRoot": "${workspaceFolder}",
+      "sourceMaps": true
     }
   ]
 }
