@@ -23,8 +23,10 @@ export function DashboardPage() {
 
   // Calcular resumo financeiro do mês
   const monthSummary = useMemo(() => {
-    const currentMonthTransactions = transactions.filter(t => 
-      t.date.startsWith(selectedMonth)
+    const currentMonthTransactions = transactions.filter(t =>
+      t.date.startsWith(selectedMonth) &&
+      t.amount > 0 &&
+      !isNaN(t.amount)
     );
 
     const income = currentMonthTransactions
@@ -44,52 +46,76 @@ export function DashboardPage() {
 
   // Calcular despesas por categoria
   const expensesByCategory = useMemo(() => {
-    const currentMonthExpenses = transactions.filter(t => 
-      t.date.startsWith(selectedMonth) && t.type === 'expense'
-    );
+    try {
+      const currentMonthExpenses = transactions.filter(t =>
+        t &&
+        t.date &&
+        t.date.startsWith(selectedMonth) &&
+        t.type === 'expense' &&
+        t.categoryName &&
+        typeof t.categoryName === 'string' &&
+        t.categoryName.trim() !== '' &&
+        typeof t.amount === 'number' &&
+        t.amount > 0 &&
+        !isNaN(t.amount)
+      );
 
-    const grouped = currentMonthExpenses.reduce((acc, t) => {
-      if (!acc[t.categoryName]) {
-        acc[t.categoryName] = {
-          name: t.categoryName,
-          value: 0,
-          color: t.categoryColor
-        };
-      }
-      acc[t.categoryName].value += t.amount;
-      return acc;
-    }, {} as Record<string, { name: string; value: number; color: string }>);
+      const grouped: Record<string, { name: string; value: number; color: string }> = {};
 
-    return Object.values(grouped);
+      currentMonthExpenses.forEach(t => {
+        const categoryKey = t.categoryName.trim();
+        if (!grouped[categoryKey]) {
+          grouped[categoryKey] = {
+            name: categoryKey,
+            value: 0,
+            color: t.categoryColor || '#6B7280'
+          };
+        }
+        grouped[categoryKey].value += t.amount;
+      });
+
+      const result = Object.values(grouped)
+        .filter(item => item && item.value > 0)
+        .sort((a, b) => (b.value || 0) - (a.value || 0));
+
+      return result;
+    } catch (error) {
+      console.error('Erro ao calcular despesas por categoria:', error);
+      return [];
+    }
   }, [transactions, selectedMonth]);
 
   // Dados para gráfico de linha (últimos 6 meses)
   const monthlyData = useMemo(() => {
     const months = [];
     const currentDate = new Date('2026-01-27');
-    
+
     for (let i = 5; i >= 0; i--) {
       const date = new Date(currentDate);
       date.setMonth(date.getMonth() - i);
       const monthKey = date.toISOString().substring(0, 7);
-      
-      const monthTransactions = transactions.filter(t => t.date.startsWith(monthKey));
-      
+
+      const monthTransactions = transactions.filter(t =>
+        t.date.startsWith(monthKey) &&
+        t.amount > 0 &&
+        !isNaN(t.amount)
+      );
+
       const income = monthTransactions
         .filter(t => t.type === 'income')
         .reduce((sum, t) => sum + t.amount, 0);
-      
+
       const expenses = monthTransactions
         .filter(t => t.type === 'expense')
         .reduce((sum, t) => sum + t.amount, 0);
-      
+
       months.push({
         month: date.toLocaleDateString('pt-BR', { month: 'short' }),
         Receitas: income,
         Despesas: expenses
       });
     }
-    
+
     return months;
   }, [transactions]);
 
@@ -234,36 +260,41 @@ export function DashboardPage() {
             <CardTitle>Despesas por Categoria</CardTitle>
           </CardHeader>
           <CardContent>
-            {expensesByCategory.length > 0 ? (
-              <div className="h-80">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={expensesByCategory}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                      outerRadius={80}
-                      fill="#8884d8"
-                      dataKey="value"
-                    >
-                      {expensesByCategory.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value) => formatCurrency(value as number)} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  {expensesByCategory.map((category, index) => (
-                    <div key={index} className="flex items-center gap-2">
-                      <div 
-                        className="w-3 h-3 rounded-full" 
-                        style={{ backgroundColor: category.color }}
+            {expensesByCategory.length > 0 && expensesByCategory.some(cat => cat.value > 0) ? (
+              <div className="space-y-4">
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={expensesByCategory.filter(cat => cat.value > 0)}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        label={({ name, percent }) => {
+                          if (!name || typeof percent !== 'number' || isNaN(percent)) return '';
+                          return `${name} ${(percent * 100).toFixed(0)}%`;
+                        }}
+                        outerRadius={70}
+                        fill="#8884d8"
+                        dataKey="value"
+                      >
+                        {expensesByCategory.filter(cat => cat.value > 0).map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color || '#6B7280'} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(value) => formatCurrency(Number(value) || 0)} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto">
+                  {expensesByCategory.filter(cat => cat.value > 0).map((category, index) => (
+                    <div key={index} className="flex items-center gap-2 text-xs">
+                      <div
+                        className="w-3 h-3 rounded-full flex-shrink-0"
+                        style={{ backgroundColor: category.color || '#6B7280' }}
                       />
-                      <span className="text-sm">
-                        {category.name}: {formatCurrency(category.value)}
+                      <span className="truncate">
+                        {category.name || 'Categoria'}: {formatCurrency(category.value || 0)}
                       </span>
                     </div>
                   ))}
