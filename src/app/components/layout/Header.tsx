@@ -3,7 +3,7 @@ import { Button } from '@/app/components/ui/button';
 import { Avatar, AvatarFallback } from '@/app/components/ui/avatar';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { LogOut, User } from 'lucide-react';
-import { ThemeToggle } from '@/app/hooks/useThemeToggle';
+import { ThemeToggle } from '@/app/hooks/themeToggle';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,7 +38,7 @@ export function Header({ title, onProfileClick }: HeaderProps) {
         </div>
 
         <div className="flex items-center gap-4">
-          {/* <ThemeToggle /> */}
+          <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">

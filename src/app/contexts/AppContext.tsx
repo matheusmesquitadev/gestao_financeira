@@ -73,8 +73,6 @@ export interface Goal {
 }
 
 interface AppContextType {
-  theme: 'light' | 'dark';
-  toggleTheme: () => void;
   categories: Category[];
   addCategory: (category: Omit<Category, 'id'>) => Promise<void>;
   updateCategory: (id: string, category: Partial<Category>) => Promise<void>;
@@ -299,20 +297,11 @@ const mockGoals: Goal[] = [
 ];
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [categories, setCategories] = useState<Category[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [groups, setGroups] = useState<Group[]>(mockGroups);
   const [budgets, setBudgets] = useState<Budget[]>(mockBudgets);
   const [goals, setGoals] = useState<Goal[]>(mockGoals);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme(prev => prev === 'light' ? 'dark' : 'light');
-  };
 
   const addCategory = async (category: Omit<Category, 'id'>): Promise<void> => {
     const payload = {
@@ -909,8 +898,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider value={{
-      theme,
-      toggleTheme,
       categories,
       addCategory,
       updateCategory,
