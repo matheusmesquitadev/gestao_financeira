@@ -18,8 +18,7 @@ export interface CreateOrcamentoDto {
   mes: number;
   ano: number;
   categoriaId: number;
-  usuarioId?: number;
-  grupoId?: number;
+  grupoId?: number; // Mantém grupoId pois pode ser especificado manualmente
 }
 
 export const orcamentoService = {

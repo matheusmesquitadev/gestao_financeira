@@ -17,7 +17,7 @@ export interface ApiResponse<T> {
   message?: string;
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
 // Criar instância do axios com configurações padrão
 const axiosInstance: AxiosInstance = axios.create({

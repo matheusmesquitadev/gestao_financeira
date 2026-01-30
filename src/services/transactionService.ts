@@ -17,8 +17,7 @@ export interface CreateTransactionDto {
   category: string;
   type: 'income' | 'expense';
   description?: string;
-  usuarioId?: number;
-  grupoId?: number;
+  grupoId?: number; // Mantém grupoId pois pode ser especificado manualmente
 }
 
 export interface UpdateTransactionDto extends Partial<CreateTransactionDto> {
@@ -26,7 +25,7 @@ export interface UpdateTransactionDto extends Partial<CreateTransactionDto> {
 }
 
 export const transactionService = {
-  // Listar todas as transações
+  // Listar todas as transações do usuário logado
   async list(): Promise<Transaction[]> {
     return api.get<Transaction[]>('/transacoes');
   },
@@ -60,9 +59,8 @@ export const transactionService = {
       data: data.date,
       descricao: data.description,
       categoriaId: Number(data.category),
-      usuarioId: (data as any).usuarioId ? Number((data as any).usuarioId) : undefined,
-      grupoId: (data as any).grupoId ? Number((data as any).grupoId) : undefined,
-    } as any;
+      grupoId: data.grupoId ? Number(data.grupoId) : undefined, // Mantém grupoId se especificado
+    };
     return api.post<Transaction>('/transacoes', payload);
   },
 
@@ -75,6 +73,7 @@ export const transactionService = {
     if (data.description) payload.descricao = data.description;
     if (data.category) payload.categoriaId = data.category;
     if (data.type) payload.tipo = data.type === 'income' ? 'RECEITA' : 'DESPESA';
+    if (data.grupoId !== undefined) payload.grupoId = data.grupoId; // Permite atualizar grupoId
     return api.put<Transaction>(`/transacoes/${id}`, payload);
   },
 

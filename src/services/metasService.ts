@@ -18,8 +18,7 @@ export interface CreateMetaDto {
   valorAtual?: number;
   prazo?: string;
   concluida?: boolean;
-  usuarioId?: number;
-  grupoId?: number;
+  grupoId?: number; // Mantém grupoId pois pode ser especificado manualmente
 }
 
 export const metasService = {

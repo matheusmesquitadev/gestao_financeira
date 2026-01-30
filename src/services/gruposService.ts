@@ -12,7 +12,7 @@ export interface Grupo {
 export interface CreateGrupoDto {
   nome: string;
   descricao?: string;
-  proprietarioId?: number;
+  // proprietarioId será definido pelo backend automaticamente
 }
 
 export const gruposService = {
