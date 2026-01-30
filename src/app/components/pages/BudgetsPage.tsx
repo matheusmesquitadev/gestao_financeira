@@ -1,74 +1,33 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { Button } from '@/app/components/ui/button';
-import { useApp } from '@/app/contexts/AppContext';
+import { useApp, Budget } from '@/app/contexts/AppContext';
 import { Progress } from '@/app/components/ui/progress';
 import { Badge } from '@/app/components/ui/badge';
-import { Plus, AlertCircle, CheckCircle, TrendingUp } from 'lucide-react';
+import { Plus, AlertCircle, CheckCircle, TrendingUp, Edit, Trash2 } from 'lucide-react';
+import { BudgetModal } from '@/app/components/modals/BudgetModal';
+import { BudgetEditModal } from '@/app/components/modals/BudgetEditModal';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/app/components/ui/dialog';
-import { Input } from '@/app/components/ui/input';
-import { Label } from '@/app/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/app/components/ui/select';
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/app/components/ui/alert-dialog';
 import { toast } from 'sonner';
 
 export function BudgetsPage() {
-  const { budgets, addBudget, categories } = useApp();
+  const { budgets, categories, deleteBudget } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [categoryId, setCategoryId] = useState('');
-  const [limit, setLimit] = useState('');
-  const [month, setMonth] = useState(new Date().toISOString().substring(0, 7));
+  const [editingBudget, setEditingBudget] = useState<Budget | undefined>();
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [deletingBudgetId, setDeletingBudgetId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const expenseCategories = categories.filter(c => c.type === 'expense');
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!categoryId || !limit) {
-      toast.error('Preencha todos os campos');
-      return;
-    }
-
-    const category = categories.find(c => c.id === categoryId);
-    if (!category) return;
-
-    // Verificar se já existe orçamento para essa categoria no mês
-    const existingBudget = budgets.find(
-      b => b.categoryId === categoryId && b.month === month
-    );
-
-    if (existingBudget) {
-      toast.error('Já existe um orçamento para esta categoria neste mês');
-      return;
-    }
-
-    addBudget({
-      categoryId,
-      categoryName: category.name,
-      categoryColor: category.color,
-      limit: parseFloat(limit),
-      month,
-      visibility: 'personal'
-    });
-
-    toast.success('Orçamento criado com sucesso!');
-    setCategoryId('');
-    setLimit('');
-    setMonth(new Date().toISOString().substring(0, 7));
-    setIsModalOpen(false);
-  };
 
   const getProgressColor = (percentage: number) => {
     if (percentage >= 100) return 'bg-red-600';
@@ -208,6 +167,31 @@ export function BudgetsPage() {
                           {remaining >= 0 ? 'Restante:' : 'Excedido:'} {formatCurrency(Math.abs(remaining))}
                         </span>
                       </div>
+
+                      {/* Botões de Ação */}
+                      <div className="flex gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setEditingBudget(budget);
+                            setIsEditModalOpen(true);
+                          }}
+                          className="flex-1"
+                        >
+                          <Edit className="w-4 h-4 mr-1" />
+                          Editar
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDeletingBudgetId(budget.id)}
+                          className="flex-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+                        >
+                          <Trash2 className="w-4 h-4 mr-1" />
+                          Deletar
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </CardContent>
@@ -218,68 +202,53 @@ export function BudgetsPage() {
       )}
 
       {/* Modal de Criar Orçamento */}
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Criar Novo Orçamento</DialogTitle>
-            <DialogDescription>
-              Defina um limite de gastos para uma categoria
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSubmit}>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="category">Categoria</Label>
-                <Select value={categoryId} onValueChange={setCategoryId} required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione uma categoria" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {expenseCategories.map((category) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        <div className="flex items-center gap-2">
-                          <span>{category.icon}</span>
-                          <span>{category.name}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+      <BudgetModal open={isModalOpen} onClose={() => setIsModalOpen(false)} />
 
-              <div className="space-y-2">
-                <Label htmlFor="limit">Valor Limite (R$)</Label>
-                <Input
-                  id="limit"
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={limit}
-                  onChange={(e) => setLimit(e.target.value)}
-                  required
-                />
-              </div>
+      {/* Modal de Editar Orçamento */}
+      <BudgetEditModal 
+        open={isEditModalOpen} 
+        budget={editingBudget}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditingBudget(undefined);
+        }} 
+      />
 
-              <div className="space-y-2">
-                <Label htmlFor="month">Mês/Ano</Label>
-                <Input
-                  id="month"
-                  type="month"
-                  value={month}
-                  onChange={(e) => setMonth(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
-                Cancelar
-              </Button>
-              <Button type="submit">Criar Orçamento</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {/* Dialog de Confirmação de Exclusão */}
+      <AlertDialog open={!!deletingBudgetId} onOpenChange={(open) => {
+        if (!open) setDeletingBudgetId(null);
+      }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Deletar Orçamento?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. O orçamento será removido permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (!deletingBudgetId) return;
+                setIsDeleting(true);
+                try {
+                  await deleteBudget(deletingBudgetId);
+                  toast.success('Orçamento deletado com sucesso!');
+                  setDeletingBudgetId(null);
+                } catch (err: any) {
+                  toast.error(err?.message || 'Erro ao deletar orçamento');
+                } finally {
+                  setIsDeleting(false);
+                }
+              }}
+              disabled={isDeleting}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {isDeleting ? 'Deletando...' : 'Deletar'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { Button } from '@/app/components/ui/button';
-import { useApp } from '@/app/contexts/AppContext';
+import { useApp, Goal } from '@/app/contexts/AppContext';
 import { Badge } from '@/app/components/ui/badge';
-import { Plus, Target, CheckCircle2, Clock, TrendingUp } from 'lucide-react';
+import { Plus, Target, CheckCircle2, Clock, TrendingUp, Edit, Trash2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -12,46 +12,34 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/app/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/app/components/ui/alert-dialog';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
+import { GoalModal } from '@/app/components/modals/GoalModal';
+import { GoalEditModal } from '@/app/components/modals/GoalEditModal';
 import { toast } from 'sonner';
 
 export function GoalsPage() {
-  const { goals, addGoal, updateGoal } = useApp();
+  const { goals, updateGoal, deleteGoal } = useApp();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<Goal | undefined>();
   const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [targetAmount, setTargetAmount] = useState('');
-  const [currentAmount, setCurrentAmount] = useState('');
-  const [deadline, setDeadline] = useState('');
+  const [deletingGoalId, setDeletingGoalId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [contributionAmount, setContributionAmount] = useState('');
 
-  const handleCreateSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!name || !targetAmount || !deadline) {
-      toast.error('Preencha todos os campos obrigatórios');
-      return;
-    }
-
-    addGoal({
-      name,
-      targetAmount: parseFloat(targetAmount),
-      currentAmount: currentAmount ? parseFloat(currentAmount) : 0,
-      deadline,
-      visibility: 'personal'
-    });
-
-    toast.success('Meta criada com sucesso!');
-    setName('');
-    setTargetAmount('');
-    setCurrentAmount('');
-    setDeadline('');
-    setIsCreateModalOpen(false);
-  };
-
-  const handleUpdateProgress = (e: React.FormEvent) => {
+  const handleUpdateProgress = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!selectedGoalId || !contributionAmount) {
@@ -65,15 +53,19 @@ export function GoalsPage() {
     const newAmount = goal.currentAmount + parseFloat(contributionAmount);
     const completed = newAmount >= goal.targetAmount;
 
-    updateGoal(selectedGoalId, {
-      currentAmount: newAmount,
-      completed
-    });
+    try {
+      await updateGoal(selectedGoalId, {
+        currentAmount: newAmount,
+        completed
+      });
 
-    if (completed) {
-      toast.success('🎉 Parabéns! Meta atingida!');
-    } else {
-      toast.success('Progresso atualizado com sucesso!');
+      if (completed) {
+        toast.success('🎉 Parabéns! Meta atingida!');
+      } else {
+        toast.success('Progresso atualizado com sucesso!');
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao atualizar meta');
     }
 
     setContributionAmount('');
@@ -220,15 +212,35 @@ export function GoalsPage() {
                             </p>
                           </div>
 
-                          {/* Botão */}
-                          <Button 
-                            className="w-full" 
-                            size="sm"
-                            onClick={() => openUpdateModal(goal.id)}
-                          >
-                            <TrendingUp className="w-4 h-4 mr-2" />
-                            Adicionar Valor
-                          </Button>
+                          {/* Botões de Ação */}
+                          <div className="flex gap-2 pt-2">
+                            <Button 
+                              className="flex-1" 
+                              size="sm"
+                              onClick={() => openUpdateModal(goal.id)}
+                            >
+                              <TrendingUp className="w-4 h-4 mr-2" />
+                              Adicionar Valor
+                            </Button>
+                            <Button 
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setEditingGoal(goal);
+                                setIsEditModalOpen(true);
+                              }}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setDeletingGoalId(goal.id)}
+                              className="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
                         </div>
                       </CardContent>
                     </Card>
@@ -281,72 +293,17 @@ export function GoalsPage() {
       )}
 
       {/* Modal de Criar Meta */}
-      <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Criar Nova Meta</DialogTitle>
-            <DialogDescription>
-              Defina um objetivo financeiro e acompanhe seu progresso
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreateSubmit}>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="goalName">Nome da Meta</Label>
-                <Input
-                  id="goalName"
-                  placeholder="Ex: Comprar Notebook"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </div>
+      <GoalModal open={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} />
 
-              <div className="space-y-2">
-                <Label htmlFor="targetAmount">Valor Alvo (R$)</Label>
-                <Input
-                  id="targetAmount"
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={targetAmount}
-                  onChange={(e) => setTargetAmount(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="currentAmount">Valor Atual (R$) - Opcional</Label>
-                <Input
-                  id="currentAmount"
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={currentAmount}
-                  onChange={(e) => setCurrentAmount(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="deadline">Prazo</Label>
-                <Input
-                  id="deadline"
-                  type="date"
-                  value={deadline}
-                  onChange={(e) => setDeadline(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsCreateModalOpen(false)}>
-                Cancelar
-              </Button>
-              <Button type="submit">Criar Meta</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {/* Modal de Editar Meta */}
+      <GoalEditModal 
+        open={isEditModalOpen} 
+        goal={editingGoal}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditingGoal(undefined);
+        }} 
+      />
 
       {/* Modal de Atualizar Progresso */}
       <Dialog open={isUpdateModalOpen} onOpenChange={setIsUpdateModalOpen}>
@@ -392,6 +349,42 @@ export function GoalsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Dialog de Confirmação de Exclusão */}
+      <AlertDialog open={!!deletingGoalId} onOpenChange={(open) => {
+        if (!open) setDeletingGoalId(null);
+      }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Deletar Meta?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. A meta será removida permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (!deletingGoalId) return;
+                setIsDeleting(true);
+                try {
+                  await deleteGoal(deletingGoalId);
+                  toast.success('Meta deletada com sucesso!');
+                  setDeletingGoalId(null);
+                } catch (err: any) {
+                  toast.error(err?.message || 'Erro ao deletar meta');
+                } finally {
+                  setIsDeleting(false);
+                }
+              }}
+              disabled={isDeleting}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {isDeleting ? 'Deletando...' : 'Deletar'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

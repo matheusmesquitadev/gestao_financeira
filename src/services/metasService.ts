@@ -4,15 +4,22 @@ export interface Meta {
   id: number;
   nome: string;
   valorAlvo: number;
-  valorAtual: number;
+  valorAtual?: number;
   prazo?: string;
   concluida?: boolean;
+  usuarioId?: number;
+  grupoId?: number;
+  criadoEm?: string;
 }
 
 export interface CreateMetaDto {
   nome: string;
   valorAlvo: number;
+  valorAtual?: number;
   prazo?: string;
+  concluida?: boolean;
+  usuarioId?: number;
+  grupoId?: number;
 }
 
 export const metasService = {
@@ -24,15 +31,15 @@ export const metasService = {
     return api.get<Meta[]>('/metas');
   },
 
-  async getById(id: string | number): Promise<Meta> {
+  async getById(id: number): Promise<Meta> {
     return api.get<Meta>(`/metas/${id}`);
   },
 
-  async update(id: string | number, data: Partial<CreateMetaDto & { valorAtual?: number; concluida?: boolean }>): Promise<Meta> {
+  async update(id: number, data: Partial<CreateMetaDto>): Promise<Meta> {
     return api.patch<Meta>(`/metas/${id}`, data);
   },
 
-  async delete(id: string | number): Promise<void> {
+  async delete(id: number): Promise<void> {
     await api.delete(`/metas/${id}`);
   },
 };

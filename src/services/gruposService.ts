@@ -4,12 +4,15 @@ export interface Grupo {
   id: number;
   nome: string;
   descricao?: string;
-  proprietarioId?: number;
+  proprietarioId: number;
+  criadoEm?: string;
+  membros?: any[];
 }
 
 export interface CreateGrupoDto {
   nome: string;
   descricao?: string;
+  proprietarioId?: number;
 }
 
 export const gruposService = {
@@ -21,15 +24,27 @@ export const gruposService = {
     return api.get<Grupo[]>('/grupos');
   },
 
-  async getById(id: string | number): Promise<Grupo> {
+  async getById(id: number): Promise<Grupo> {
     return api.get<Grupo>(`/grupos/${id}`);
   },
 
-  async update(id: string | number, data: Partial<CreateGrupoDto>): Promise<Grupo> {
+  async update(id: number, data: Partial<CreateGrupoDto>): Promise<Grupo> {
     return api.patch<Grupo>(`/grupos/${id}`, data);
   },
 
-  async delete(id: string | number): Promise<void> {
+  async delete(id: number): Promise<void> {
     await api.delete(`/grupos/${id}`);
+  },
+
+  async addMembro(grupoId: number, usuarioId: number): Promise<any> {
+    return api.post(`/grupos/${grupoId}/membros`, { usuarioId });
+  },
+
+  async removeMembro(grupoId: number, usuarioId: number): Promise<void> {
+    await api.delete(`/grupos/${grupoId}/membros/${usuarioId}`);
+  },
+
+  async getMembrosByGrupo(grupoId: number): Promise<any[]> {
+    return api.get(`/grupos/${grupoId}/membros`);
   },
 };

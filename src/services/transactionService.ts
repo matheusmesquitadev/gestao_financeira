@@ -17,6 +17,8 @@ export interface CreateTransactionDto {
   category: string;
   type: 'income' | 'expense';
   description?: string;
+  usuarioId?: number;
+  grupoId?: number;
 }
 
 export interface UpdateTransactionDto extends Partial<CreateTransactionDto> {
@@ -57,8 +59,9 @@ export const transactionService = {
       valor: data.amount,
       data: data.date,
       descricao: data.description,
-      categoriaId: data.category,
-      titulo: data.title,
+      categoriaId: Number(data.category),
+      usuarioId: (data as any).usuarioId ? Number((data as any).usuarioId) : undefined,
+      grupoId: (data as any).grupoId ? Number((data as any).grupoId) : undefined,
     } as any;
     return api.post<Transaction>('/transacoes', payload);
   },

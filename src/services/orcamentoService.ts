@@ -6,6 +6,10 @@ export interface Orcamento {
   mes: number;
   ano: number;
   categoriaId: number;
+  categoriaNome?: string;
+  categoriaColor?: string;
+  usuarioId?: number;
+  grupoId?: number;
   criadoEm?: string;
 }
 
@@ -14,6 +18,8 @@ export interface CreateOrcamentoDto {
   mes: number;
   ano: number;
   categoriaId: number;
+  usuarioId?: number;
+  grupoId?: number;
 }
 
 export const orcamentoService = {
@@ -25,15 +31,16 @@ export const orcamentoService = {
     return api.get<Orcamento[]>('/orcamentos');
   },
 
-  async getById(id: string | number): Promise<Orcamento> {
+  async getById(id: number): Promise<Orcamento> {
     return api.get<Orcamento>(`/orcamentos/${id}`);
   },
 
-  async update(id: string | number, data: Partial<CreateOrcamentoDto>): Promise<Orcamento> {
+  async update(id: number, data: Partial<CreateOrcamentoDto>): Promise<Orcamento> {
     return api.patch<Orcamento>(`/orcamentos/${id}`, data);
   },
 
-  async delete(id: string | number): Promise<void> {
+  async delete(id: number): Promise<void> {
     await api.delete(`/orcamentos/${id}`);
   },
 };
+

@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { ThemeContextProvider } from '@/app/contexts/ThemeContext';
 import { AuthProvider } from '@/app/contexts/AuthContext';
 import { AppProvider } from '@/app/contexts/AppContext';
 import { LoginPage } from '@/app/components/auth/LoginPage';
@@ -19,9 +20,10 @@ import { Toaster } from '@/app/components/ui/sonner';
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppProvider>
+    <ThemeContextProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <AppProvider>
           <Routes>
             {/* Rotas Públicas */}
             <Route
@@ -75,5 +77,6 @@ export default function App() {
         </AppProvider>
       </AuthProvider>
     </BrowserRouter>
+    </ThemeContextProvider>
   );
 }

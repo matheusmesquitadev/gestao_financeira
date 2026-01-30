@@ -41,6 +41,9 @@ export const categoryService = {
       tipo: data.type === 'income' ? 'RECEITA' : 'DESPESA',
       icone: data.icon,
       cor: data.color,
+      grupoId: (data as any).groupId || (data as any).grupoId 
+      ? parseInt((data as any).groupId || (data as any).grupoId, 10) // ← CONVERTER
+      : undefined,
     } as any;
     return api.post<Category>('/categorias', payload);
   },
