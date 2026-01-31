@@ -3,7 +3,7 @@ import { Button } from '@/app/components/ui/button';
 import { Avatar, AvatarFallback } from '@/app/components/ui/avatar';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { LogOut, User } from 'lucide-react';
-import { ThemeToggle } from '@/app/hooks/themeToggle';
+import { ThemeToggle } from '@/app/hooks/ThemeToggle';
 import {
   DropdownMenu,
   DropdownMenuContent,

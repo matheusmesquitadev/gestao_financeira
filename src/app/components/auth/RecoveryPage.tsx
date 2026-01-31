@@ -5,7 +5,7 @@ import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { Wallet, ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { ThemeToggle } from '@/app/hooks/themeToggle';
+import { ThemeToggle } from '@/app/hooks/ThemeToggle';
 
 export function RecoveryPage() {
   const navigate = useNavigate(); // ← ADICIONAR
