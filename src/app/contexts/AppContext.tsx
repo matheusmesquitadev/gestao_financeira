@@ -430,6 +430,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         setGoals([]);
       }
+      //ajuste teste
 
       try {
         const grupos = await gruposService.list();
