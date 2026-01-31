@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { Button } from '@/app/components/ui/button';
 import { useApp, Category } from '@/app/contexts/AppContext';
@@ -19,10 +19,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/app/components/ui/ta
 import { toast } from 'sonner';
 
 export function CategoriesPage() {
-  const { categories, deleteCategory, transactions } = useApp();
+  const { categories, deleteCategory, transactions, refreshCategories } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [categoryToDelete, setCategoryToDelete] = useState<string | null>(null);
+
+  useEffect(() => {
+    refreshCategories();
+  }, []);
   const [selectedTab, setSelectedTab] = useState<'all' | 'income' | 'expense'>('all');
 
   const filteredCategories = useMemo(() => {

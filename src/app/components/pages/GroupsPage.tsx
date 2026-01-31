@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/app/components/ui/card';
 import { Button } from '@/app/components/ui/button';
 import { useApp, Group } from '@/app/contexts/AppContext';
@@ -20,9 +20,13 @@ import { AddMembroGrupoModal } from '@/app/components/modals/AddMembroGrupoModal
 import { toast } from 'sonner';
 
 export function GroupsPage() {
-  const { groups, deleteGroup } = useApp();
+  const { groups, deleteGroup, refreshGroups } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<Group | undefined>();
+
+  useEffect(() => {
+    refreshGroups();
+  }, []);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedGroupForMembro, setSelectedGroupForMembro] = useState<string | undefined>();
   const [isAddMembroModalOpen, setIsAddMembroModalOpen] = useState(false);

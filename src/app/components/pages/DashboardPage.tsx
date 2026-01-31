@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { useApp } from '@/app/contexts/AppContext';
 import { useAuth } from '@/app/contexts/AuthContext';
@@ -17,9 +17,15 @@ import { Badge } from '@/app/components/ui/badge';
 import { Alert, AlertDescription } from '@/app/components/ui/alert';
 
 export function DashboardPage() {
-  const { transactions, categories, budgets, goals } = useApp();
+  const { transactions, categories, budgets, goals, refreshTransactions, refreshBudgets, refreshGoals } = useApp();
   const { user } = useAuth();
   const [selectedMonth] = useState('2026-01');
+
+  useEffect(() => {
+    refreshTransactions();
+    refreshBudgets();
+    refreshGoals();
+  }, []);
 
   // Calcular resumo financeiro do mês
   const monthSummary = useMemo(() => {

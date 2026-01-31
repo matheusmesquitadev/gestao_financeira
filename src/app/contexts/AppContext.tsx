@@ -1,12 +1,18 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { categoryService } from '@/services/categoryService';
-import { transactionService } from '@/services/transactionService';
-import { orcamentoService } from '@/services/orcamentoService';
-import { metasService } from '@/services/metasService';
-import { gruposService } from '@/services/gruposService';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  ReactNode,
+  useEffect,
+} from "react";
+import { categoryService } from "@/services/categoryService";
+import { transactionService } from "@/services/transactionService";
+import { orcamentoService } from "@/services/orcamentoService";
+import { metasService } from "@/services/metasService";
+import { gruposService } from "@/services/gruposService";
 
-export type TransactionType = 'income' | 'expense';
-export type Visibility = 'personal' | 'group';
+export type TransactionType = "income" | "expense";
+export type Visibility = "personal" | "group";
 
 export interface Category {
   id: string;
@@ -46,7 +52,7 @@ export interface GroupMember {
   id: string;
   name: string;
   email: string;
-  role: 'admin' | 'member' | 'viewer';
+  role: "admin" | "member" | "viewer";
 }
 
 export interface Budget {
@@ -74,25 +80,33 @@ export interface Goal {
 
 interface AppContextType {
   categories: Category[];
-  addCategory: (category: Omit<Category, 'id'>) => Promise<void>;
+  refreshCategories: () => Promise<void>;
+  refreshTransactions: () => Promise<void>;
+  refreshBudgets: () => Promise<void>;
+  refreshGoals: () => Promise<void>;
+  refreshGroups: () => Promise<void>;
+  addCategory: (category: Omit<Category, "id">) => Promise<void>;
   updateCategory: (id: string, category: Partial<Category>) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
   transactions: Transaction[];
-  addTransaction: (transaction: Omit<Transaction, 'id'>) => Promise<void>;
-  updateTransaction: (id: string, transaction: Partial<Transaction>) => Promise<void>;
+  addTransaction: (transaction: Omit<Transaction, "id">) => Promise<void>;
+  updateTransaction: (
+    id: string,
+    transaction: Partial<Transaction>,
+  ) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
   groups: Group[];
-  addGroup: (group: Omit<Group, 'id'>) => Promise<void>;
+  addGroup: (group: Omit<Group, "id">) => Promise<void>;
   updateGroup: (id: string, group: Partial<Group>) => Promise<void>;
   deleteGroup: (id: string) => Promise<void>;
   addMembroGrupo: (grupoId: string, usuarioId: number) => Promise<void>;
   removeMembroGrupo: (grupoId: string, usuarioId: number) => Promise<void>;
   budgets: Budget[];
-  addBudget: (budget: Omit<Budget, 'id' | 'spent'>) => Promise<void>;
+  addBudget: (budget: Omit<Budget, "id" | "spent">) => Promise<void>;
   updateBudget: (id: string, budget: Partial<Budget>) => Promise<void>;
   deleteBudget: (id: string) => Promise<void>;
   goals: Goal[];
-  addGoal: (goal: Omit<Goal, 'id' | 'completed'>) => Promise<void>;
+  addGoal: (goal: Omit<Goal, "id" | "completed">) => Promise<void>;
   updateGoal: (id: string, goal: Partial<Goal>) => Promise<void>;
   deleteGoal: (id: string) => Promise<void>;
 }
@@ -101,198 +115,259 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 // Dados mock iniciais
 const mockCategories: Category[] = [
-  { id: '1', name: 'Salário', type: 'income', icon: '💰', color: '#10B981', visibility: 'personal' },
-  { id: '2', name: 'Freelance', type: 'income', icon: '💼', color: '#059669', visibility: 'personal' },
-  { id: '3', name: 'Alimentação', type: 'expense', icon: '🍔', color: '#EF4444', visibility: 'personal' },
-  { id: '4', name: 'Transporte', type: 'expense', icon: '🚗', color: '#F97316', visibility: 'personal' },
-  { id: '5', name: 'Lazer', type: 'expense', icon: '🎮', color: '#EC4899', visibility: 'personal' },
-  { id: '6', name: 'Saúde', type: 'expense', icon: '🏥', color: '#8B5CF6', visibility: 'personal' },
-  { id: '7', name: 'Educação', type: 'expense', icon: '📚', color: '#3B82F6', visibility: 'personal' },
-  { id: '8', name: 'Moradia', type: 'expense', icon: '🏠', color: '#F59E0B', visibility: 'personal' },
+  {
+    id: "1",
+    name: "Salário",
+    type: "income",
+    icon: "💰",
+    color: "#10B981",
+    visibility: "personal",
+  },
+  {
+    id: "2",
+    name: "Freelance",
+    type: "income",
+    icon: "💼",
+    color: "#059669",
+    visibility: "personal",
+  },
+  {
+    id: "3",
+    name: "Alimentação",
+    type: "expense",
+    icon: "🍔",
+    color: "#EF4444",
+    visibility: "personal",
+  },
+  {
+    id: "4",
+    name: "Transporte",
+    type: "expense",
+    icon: "🚗",
+    color: "#F97316",
+    visibility: "personal",
+  },
+  {
+    id: "5",
+    name: "Lazer",
+    type: "expense",
+    icon: "🎮",
+    color: "#EC4899",
+    visibility: "personal",
+  },
+  {
+    id: "6",
+    name: "Saúde",
+    type: "expense",
+    icon: "🏥",
+    color: "#8B5CF6",
+    visibility: "personal",
+  },
+  {
+    id: "7",
+    name: "Educação",
+    type: "expense",
+    icon: "📚",
+    color: "#3B82F6",
+    visibility: "personal",
+  },
+  {
+    id: "8",
+    name: "Moradia",
+    type: "expense",
+    icon: "🏠",
+    color: "#F59E0B",
+    visibility: "personal",
+  },
 ];
 
 const mockTransactions: Transaction[] = [
   {
-    id: '1',
-    type: 'income',
+    id: "1",
+    type: "income",
     amount: 5000,
-    category: '1',
-    categoryName: 'Salário',
-    categoryColor: '#10B981',
-    categoryIcon: '💰',
-    description: 'Salário Janeiro',
-    date: '2026-01-01',
-    visibility: 'personal'
+    category: "1",
+    categoryName: "Salário",
+    categoryColor: "#10B981",
+    categoryIcon: "💰",
+    description: "Salário Janeiro",
+    date: "2026-01-01",
+    visibility: "personal",
   },
   {
-    id: '2',
-    type: 'expense',
+    id: "2",
+    type: "expense",
     amount: 450,
-    category: '3',
-    categoryName: 'Alimentação',
-    categoryColor: '#EF4444',
-    categoryIcon: '🍔',
-    description: 'Supermercado',
-    date: '2026-01-05',
-    visibility: 'personal'
+    category: "3",
+    categoryName: "Alimentação",
+    categoryColor: "#EF4444",
+    categoryIcon: "🍔",
+    description: "Supermercado",
+    date: "2026-01-05",
+    visibility: "personal",
   },
   {
-    id: '3',
-    type: 'expense',
+    id: "3",
+    type: "expense",
     amount: 200,
-    category: '4',
-    categoryName: 'Transporte',
-    categoryColor: '#F97316',
-    categoryIcon: '🚗',
-    description: 'Combustível',
-    date: '2026-01-10',
-    visibility: 'personal'
+    category: "4",
+    categoryName: "Transporte",
+    categoryColor: "#F97316",
+    categoryIcon: "🚗",
+    description: "Combustível",
+    date: "2026-01-10",
+    visibility: "personal",
   },
   {
-    id: '4',
-    type: 'expense',
+    id: "4",
+    type: "expense",
     amount: 150,
-    category: '5',
-    categoryName: 'Lazer',
-    categoryColor: '#EC4899',
-    categoryIcon: '🎮',
-    description: 'Cinema',
-    date: '2026-01-15',
-    visibility: 'personal'
+    category: "5",
+    categoryName: "Lazer",
+    categoryColor: "#EC4899",
+    categoryIcon: "🎮",
+    description: "Cinema",
+    date: "2026-01-15",
+    visibility: "personal",
   },
   {
-    id: '5',
-    type: 'income',
+    id: "5",
+    type: "income",
     amount: 1200,
-    category: '2',
-    categoryName: 'Freelance',
-    categoryColor: '#059669',
-    categoryIcon: '💼',
-    description: 'Projeto Website',
-    date: '2026-01-20',
-    visibility: 'personal'
+    category: "2",
+    categoryName: "Freelance",
+    categoryColor: "#059669",
+    categoryIcon: "💼",
+    description: "Projeto Website",
+    date: "2026-01-20",
+    visibility: "personal",
   },
   {
-    id: '6',
-    type: 'expense',
+    id: "6",
+    type: "expense",
     amount: 1200,
-    category: '8',
-    categoryName: 'Moradia',
-    categoryColor: '#F59E0B',
-    categoryIcon: '🏠',
-    description: 'Aluguel Janeiro',
-    date: '2026-01-01',
-    visibility: 'personal'
+    category: "8",
+    categoryName: "Moradia",
+    categoryColor: "#F59E0B",
+    categoryIcon: "🏠",
+    description: "Aluguel Janeiro",
+    date: "2026-01-01",
+    visibility: "personal",
   },
   {
-    id: '7',
-    type: 'expense',
+    id: "7",
+    type: "expense",
     amount: 300,
-    category: '3',
-    categoryName: 'Alimentação',
-    categoryColor: '#EF4444',
-    categoryIcon: '🍔',
-    description: 'Restaurantes',
-    date: '2026-01-12',
-    visibility: 'personal'
+    category: "3",
+    categoryName: "Alimentação",
+    categoryColor: "#EF4444",
+    categoryIcon: "🍔",
+    description: "Restaurantes",
+    date: "2026-01-12",
+    visibility: "personal",
   },
   {
-    id: '8',
-    type: 'expense',
+    id: "8",
+    type: "expense",
     amount: 250,
-    category: '7',
-    categoryName: 'Educação',
-    categoryColor: '#3B82F6',
-    categoryIcon: '📚',
-    description: 'Curso Online',
-    date: '2026-01-18',
-    visibility: 'personal'
+    category: "7",
+    categoryName: "Educação",
+    categoryColor: "#3B82F6",
+    categoryIcon: "📚",
+    description: "Curso Online",
+    date: "2026-01-18",
+    visibility: "personal",
   },
 ];
 
 const mockGroups: Group[] = [
   {
-    id: '1',
-    name: 'Família Silva',
-    description: 'Finanças da família',
-    icon: '👨‍👩‍👧‍👦',
+    id: "1",
+    name: "Família Silva",
+    description: "Finanças da família",
+    icon: "👨‍👩‍👧‍👦",
     members: [
-      { id: '1', name: 'João Silva', email: 'joao@email.com', role: 'admin' },
-      { id: '2', name: 'Maria Silva', email: 'maria@email.com', role: 'member' },
-    ]
+      { id: "1", name: "João Silva", email: "joao@email.com", role: "admin" },
+      {
+        id: "2",
+        name: "Maria Silva",
+        email: "maria@email.com",
+        role: "member",
+      },
+    ],
   },
   {
-    id: '2',
-    name: 'Casal',
-    description: 'Despesas compartilhadas',
-    icon: '💑',
+    id: "2",
+    name: "Casal",
+    description: "Despesas compartilhadas",
+    icon: "💑",
     members: [
-      { id: '1', name: 'João Silva', email: 'joao@email.com', role: 'admin' },
-      { id: '3', name: 'Ana Costa', email: 'ana@email.com', role: 'admin' },
-    ]
+      { id: "1", name: "João Silva", email: "joao@email.com", role: "admin" },
+      { id: "3", name: "Ana Costa", email: "ana@email.com", role: "admin" },
+    ],
   },
 ];
 
 const mockBudgets: Budget[] = [
   {
-    id: '1',
-    categoryId: '3',
-    categoryName: 'Alimentação',
-    categoryColor: '#EF4444',
+    id: "1",
+    categoryId: "3",
+    categoryName: "Alimentação",
+    categoryColor: "#EF4444",
     limit: 800,
     spent: 750,
-    month: '2026-01',
-    visibility: 'personal'
+    month: "2026-01",
+    visibility: "personal",
   },
   {
-    id: '2',
-    categoryId: '4',
-    categoryName: 'Transporte',
-    categoryColor: '#F97316',
+    id: "2",
+    categoryId: "4",
+    categoryName: "Transporte",
+    categoryColor: "#F97316",
     limit: 400,
     spent: 200,
-    month: '2026-01',
-    visibility: 'personal'
+    month: "2026-01",
+    visibility: "personal",
   },
   {
-    id: '3',
-    categoryId: '5',
-    categoryName: 'Lazer',
-    categoryColor: '#EC4899',
+    id: "3",
+    categoryId: "5",
+    categoryName: "Lazer",
+    categoryColor: "#EC4899",
     limit: 300,
     spent: 150,
-    month: '2026-01',
-    visibility: 'personal'
+    month: "2026-01",
+    visibility: "personal",
   },
 ];
 
 const mockGoals: Goal[] = [
   {
-    id: '1',
-    name: 'Notebook Novo',
+    id: "1",
+    name: "Notebook Novo",
     targetAmount: 3500,
     currentAmount: 2700,
-    deadline: '2026-03-31',
-    visibility: 'personal',
-    completed: false
+    deadline: "2026-03-31",
+    visibility: "personal",
+    completed: false,
   },
   {
-    id: '2',
-    name: 'Viagem Férias',
+    id: "2",
+    name: "Viagem Férias",
     targetAmount: 5000,
     currentAmount: 1500,
-    deadline: '2026-07-01',
-    visibility: 'personal',
-    completed: false
+    deadline: "2026-07-01",
+    visibility: "personal",
+    completed: false,
   },
   {
-    id: '3',
-    name: 'Reserva Emergência',
+    id: "3",
+    name: "Reserva Emergência",
     targetAmount: 10000,
     currentAmount: 4500,
-    deadline: '2026-12-31',
-    visibility: 'personal',
-    completed: false
+    deadline: "2026-12-31",
+    visibility: "personal",
+    completed: false,
   },
 ];
 
@@ -303,26 +378,147 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
 
-  const addCategory = async (category: Omit<Category, 'id'>): Promise<void> => {
+  // Dentro do AppProvider:
+  const refreshCategories = async () => {
+    try {
+      const cats = await categoryService.list();
+      const mappedCats: Category[] = (cats as any[]).map((c) => ({
+        id: String(c.id),
+        name: c.nome,
+        type: c.tipo === "RECEITA" ? "income" : "expense",
+        icon: c.icone ?? c.icon ?? "💰",
+        color: c.cor ?? c.color ?? "#10B981",
+        visibility: c.grupoId ? "group" : "personal",
+        groupId: c.grupoId ? String(c.grupoId) : undefined,
+      }));
+      setCategories(mappedCats);
+    } catch (err) {
+      console.error("Erro ao recarregar categorias:", err);
+    }
+  };
+
+  const refreshTransactions = async () => {
+    try {
+      const trans = await transactionService.list();
+      const mappedTrans: Transaction[] = (trans as any[]).map((t) => ({
+        id: String(t.id),
+        type: t.tipo === "RECEITA" ? "income" : "expense",
+        amount: Number(t.valor),
+        category: String(t.categoriaId ?? t.categoria?.id ?? ""),
+        categoryName: t.categoria?.nome ?? "Categoria Desconhecida",
+        categoryColor: t.categoria?.cor ?? "#6B7280",
+        categoryIcon: t.categoria?.icone ?? "💰",
+        description: t.descricao ?? "",
+        date: t.data
+          ? new Date(t.data).toISOString()
+          : new Date().toISOString(),
+        visibility: t.grupoId ? "group" : "personal",
+        groupId: t.grupoId ? String(t.grupoId) : undefined,
+      }));
+      setTransactions(mappedTrans.reverse());
+    } catch (err) {
+      console.error("Erro ao recarregar transações:", err);
+    }
+  };
+
+  const refreshBudgets = async () => {
+    try {
+      const orcamentos = await orcamentoService.list();
+      const mappedOrcamentos: Budget[] = (orcamentos as any[]).map((o) => {
+        // Calcular spent com base nas transações atuais
+        const budgetMonth = `${o.ano}-${String(o.mes).padStart(2, "0")}`;
+        const spent = transactions
+          .filter((t) => {
+            const transactionMonth = new Date(t.date)
+              .toISOString()
+              .substring(0, 7);
+            return (
+              t.type === "expense" &&
+              t.category === String(o.categoriaId) &&
+              transactionMonth === budgetMonth
+            );
+          })
+          .reduce((sum, t) => sum + t.amount, 0);
+
+        return {
+          id: String(o.id),
+          categoryId: String(o.categoriaId ?? ""),
+          categoryName: o.categoriaNome ?? "",
+          categoryColor: o.categoriaColor ?? "#10B981",
+          limit: Number(o.valor),
+          spent: spent,
+          month: budgetMonth,
+          visibility: o.grupoId ? "group" : "personal",
+          groupId: o.grupoId ? String(o.grupoId) : undefined,
+        };
+      });
+      setBudgets(mappedOrcamentos);
+    } catch (err) {
+      console.error("Erro ao recarregar orçamentos:", err);
+    }
+  };
+
+  const refreshGoals = async () => {
+    try {
+      const metas = await metasService.list();
+      const mappedMetas: Goal[] = (metas as any[]).map((m) => ({
+        id: String(m.id),
+        name: m.nome,
+        targetAmount: Number(m.valorAlvo),
+        currentAmount: Number(m.valorAtual ?? 0),
+        deadline: m.prazo ? new Date(m.prazo).toISOString() : "2026-12-31",
+        visibility: m.grupoId ? "group" : "personal",
+        groupId: m.grupoId ? String(m.grupoId) : undefined,
+        completed: m.concluida ?? false,
+      }));
+      setGoals(mappedMetas);
+    } catch (err) {
+      console.error("Erro ao recarregar metas:", err);
+    }
+  };
+
+  const refreshGroups = async () => {
+    try {
+      const grupos = await gruposService.list();
+      const mappedGrupos: Group[] = (grupos as any[]).map((g) => ({
+        id: String(g.id),
+        name: g.nome,
+        description: g.descricao ?? "",
+        icon: "👥",
+        proprietarioId: g.proprietarioId,
+        members: (g.membros ?? []).map((m: any) => ({
+          id: String(m.usuarioId),
+          name: m.usuario?.nome ?? "",
+          email: m.usuario?.email ?? "",
+          role: "member" as const,
+        })),
+      }));
+      setGroups(mappedGrupos);
+    } catch (err) {
+      console.error("Erro ao recarregar grupos:", err);
+    }
+  };
+
+  const addCategory = async (category: Omit<Category, "id">): Promise<void> => {
     const payload = {
       name: category.name,
       type: category.type,
       icon: category.icon,
       color: category.color,
-      grupoId: category.visibility === 'group' ? category.groupId : undefined,
+      grupoId: category.visibility === "group" ? category.groupId : undefined,
     } as any;
 
     try {
       await categoryService.create(payload);
       // Recarregar categorias do backend
       const cats = await categoryService.list();
-      const mappedCats: Category[] = (cats as any[]).map(c => ({
+      const mappedCats: Category[] = (cats as any[]).map((c) => ({
         id: String(c.id),
         name: c.nome,
-        type: c.tipo === 'RECEITA' ? 'income' : 'expense',
-        icon: c.icone ?? c.icon ?? '💰',
-        color: c.cor ?? c.color ?? '#10B981',
-        visibility: c.grupoId ? 'group' : 'personal',
+        type: c.tipo === "RECEITA" ? "income" : "expense",
+        icon: c.icone ?? c.icon ?? "💰",
+        color: c.cor ?? c.color ?? "#10B981",
+        visibility: c.grupoId ? "group" : "personal",
         groupId: c.grupoId ? String(c.grupoId) : undefined,
       }));
       setCategories(mappedCats);
@@ -334,7 +530,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Buscar categoria em memória
   const getCategory = (id: string) => {
-    return categories.find(c => c.id === id);
+    return categories.find((c) => c.id === id);
   };
 
   // Carregar categorias, transações, orçamentos, metas e grupos do backend ao montar
@@ -345,13 +541,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         const cats = await categoryService.list();
         if (!mounted) return;
-        const mappedCats: Category[] = (cats as any[]).map(c => ({
+        const mappedCats: Category[] = (cats as any[]).map((c) => ({
           id: String(c.id),
           name: c.nome,
-          type: c.tipo === 'RECEITA' ? 'income' : 'expense',
-          icon: c.icone ?? c.icon ?? '💰',
-          color: c.cor ?? c.color ?? '#10B981',
-          visibility: c.grupoId ? 'group' : 'personal',
+          type: c.tipo === "RECEITA" ? "income" : "expense",
+          icon: c.icone ?? c.icon ?? "💰",
+          color: c.cor ?? c.color ?? "#10B981",
+          visibility: c.grupoId ? "group" : "personal",
           groupId: c.grupoId ? String(c.grupoId) : undefined,
         }));
         setCategories(mappedCats);
@@ -362,17 +558,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         const trans = await transactionService.list();
         if (!mounted) return;
-        const mappedTrans: Transaction[] = (trans as any[]).map(t => ({
+        const mappedTrans: Transaction[] = (trans as any[]).map((t) => ({
           id: String(t.id),
-          type: t.tipo === 'RECEITA' ? 'income' : 'expense',
+          type: t.tipo === "RECEITA" ? "income" : "expense",
           amount: Number(t.valor),
-          category: String(t.categoriaId ?? t.categoria?.id ?? ''),
-          categoryName: t.categoria?.nome ?? 'Categoria Desconhecida',
-          categoryColor: t.categoria?.cor ?? '#6B7280',
-          categoryIcon: t.categoria?.icone ?? '💰',
-          description: t.descricao ?? '',
-          date: (t.data ? new Date(t.data).toISOString() : new Date().toISOString()),
-          visibility: t.grupoId ? 'group' : 'personal',
+          category: String(t.categoriaId ?? t.categoria?.id ?? ""),
+          categoryName: t.categoria?.nome ?? "Categoria Desconhecida",
+          categoryColor: t.categoria?.cor ?? "#6B7280",
+          categoryIcon: t.categoria?.icone ?? "💰",
+          description: t.descricao ?? "",
+          date: t.data
+            ? new Date(t.data).toISOString()
+            : new Date().toISOString(),
+          visibility: t.grupoId ? "group" : "personal",
           groupId: t.grupoId ? String(t.grupoId) : undefined,
         }));
         setTransactions(mappedTrans.reverse());
@@ -381,27 +579,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
         try {
           const orcamentos = await orcamentoService.list();
           if (!mounted) return;
-          
-          const mappedOrcamentos: Budget[] = (orcamentos as any[]).map(o => {
+
+          const mappedOrcamentos: Budget[] = (orcamentos as any[]).map((o) => {
             // Calcular spent com base nas transações do mês
-            const budgetMonth = `${o.ano}-${String(o.mes).padStart(2, '0')}`;
+            const budgetMonth = `${o.ano}-${String(o.mes).padStart(2, "0")}`;
             const spent = mappedTrans
-              .filter(t => {
+              .filter((t) => {
                 // Verifica se a transação é despesa, da categoria correta e do mês correto
-                const transactionMonth = new Date(t.date).toISOString().substring(0, 7);
-                return t.type === 'expense' && t.category === String(o.categoriaId) && transactionMonth === budgetMonth;
+                const transactionMonth = new Date(t.date)
+                  .toISOString()
+                  .substring(0, 7);
+                return (
+                  t.type === "expense" &&
+                  t.category === String(o.categoriaId) &&
+                  transactionMonth === budgetMonth
+                );
               })
               .reduce((sum, t) => sum + t.amount, 0);
 
             return {
               id: String(o.id),
-              categoryId: String(o.categoriaId ?? ''),
-              categoryName: o.categoriaNome ?? '',
-              categoryColor: o.categoriaColor ?? '#10B981',
+              categoryId: String(o.categoriaId ?? ""),
+              categoryName: o.categoriaNome ?? "",
+              categoryColor: o.categoriaColor ?? "#10B981",
               limit: Number(o.valor),
               spent: spent,
               month: budgetMonth,
-              visibility: o.grupoId ? 'group' : 'personal',
+              visibility: o.grupoId ? "group" : "personal",
               groupId: o.grupoId ? String(o.grupoId) : undefined,
             };
           });
@@ -416,13 +620,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         const metas = await metasService.list();
         if (!mounted) return;
-        const mappedMetas: Goal[] = (metas as any[]).map(m => ({
+        const mappedMetas: Goal[] = (metas as any[]).map((m) => ({
           id: String(m.id),
           name: m.nome,
           targetAmount: Number(m.valorAlvo),
           currentAmount: Number(m.valorAtual ?? 0),
-          deadline: m.prazo ? new Date(m.prazo).toISOString() : '2026-12-31',
-          visibility: m.grupoId ? 'group' : 'personal',
+          deadline: m.prazo ? new Date(m.prazo).toISOString() : "2026-12-31",
+          visibility: m.grupoId ? "group" : "personal",
           groupId: m.grupoId ? String(m.grupoId) : undefined,
           completed: m.concluida ?? false,
         }));
@@ -435,17 +639,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         const grupos = await gruposService.list();
         if (!mounted) return;
-        const mappedGrupos: Group[] = (grupos as any[]).map(g => ({
+        const mappedGrupos: Group[] = (grupos as any[]).map((g) => ({
           id: String(g.id),
           name: g.nome,
-          description: g.descricao ?? '',
-          icon: '👥',
+          description: g.descricao ?? "",
+          icon: "👥",
           proprietarioId: g.proprietarioId,
           members: (g.membros ?? []).map((m: any) => ({
             id: String(m.usuarioId),
-            name: m.usuario?.nome ?? '',
-            email: m.usuario?.email ?? '',
-            role: 'member' as const, // TODO: implementar roles no backend
+            name: m.usuario?.nome ?? "",
+            email: m.usuario?.email ?? "",
+            role: "member" as const, // TODO: implementar roles no backend
           })),
         }));
         setGroups(mappedGrupos);
@@ -454,25 +658,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     })();
 
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   // Helper para recalcular spent dos orçamentos baseado nas transações
-  const recalculateBudgetSpent = (trans: Transaction[], currentBudgets: Budget[]): Budget[] => {
-    return currentBudgets.map(budget => {
+  const recalculateBudgetSpent = (
+    trans: Transaction[],
+    currentBudgets: Budget[],
+  ): Budget[] => {
+    return currentBudgets.map((budget) => {
       const spent = trans
-        .filter(t => {
-          const transactionMonth = new Date(t.date).toISOString().substring(0, 7);
-          return t.type === 'expense' && t.category === budget.categoryId && transactionMonth === budget.month;
+        .filter((t) => {
+          const transactionMonth = new Date(t.date)
+            .toISOString()
+            .substring(0, 7);
+          return (
+            t.type === "expense" &&
+            t.category === budget.categoryId &&
+            transactionMonth === budget.month
+          );
         })
         .reduce((sum, t) => sum + t.amount, 0);
-      
+
       return { ...budget, spent };
     });
   };
 
   // Criar transação via API
-  const addTransaction = async (transaction: Omit<Transaction, 'id'>): Promise<void> => {
+  const addTransaction = async (
+    transaction: Omit<Transaction, "id">,
+  ): Promise<void> => {
     const payload: any = {
       type: transaction.type,
       amount: transaction.amount,
@@ -487,17 +704,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await transactionService.create(payload);
       // Recarregar transações do backend
       const trans = await transactionService.list();
-      const mappedTrans: Transaction[] = (trans as any[]).map(t => ({
+      const mappedTrans: Transaction[] = (trans as any[]).map((t) => ({
         id: String(t.id),
-        type: t.tipo === 'RECEITA' ? 'income' : 'expense',
+        type: t.tipo === "RECEITA" ? "income" : "expense",
         amount: Number(t.valor),
-        category: String(t.categoriaId ?? t.categoria?.id ?? ''),
-        categoryName: t.categoria?.nome ?? '',
-        categoryColor: t.categoria?.cor ?? '',
-        categoryIcon: t.categoria?.icone ?? '',
-        description: t.descricao ?? '',
-        date: (t.data ? new Date(t.data).toISOString() : new Date().toISOString()),
-        visibility: t.grupoId ? 'group' : 'personal',
+        category: String(t.categoriaId ?? t.categoria?.id ?? ""),
+        categoryName: t.categoria?.nome ?? "",
+        categoryColor: t.categoria?.cor ?? "",
+        categoryIcon: t.categoria?.icone ?? "",
+        description: t.descricao ?? "",
+        date: t.data
+          ? new Date(t.data).toISOString()
+          : new Date().toISOString(),
+        visibility: t.grupoId ? "group" : "personal",
         groupId: t.grupoId ? String(t.grupoId) : undefined,
       }));
       setTransactions(mappedTrans.reverse());
@@ -510,10 +729,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   // Atualizar categoria via API
-  const updateCategory = async (id: string, category: Partial<Category>): Promise<void> => {
+  const updateCategory = async (
+    id: string,
+    category: Partial<Category>,
+  ): Promise<void> => {
     const payload: any = {};
     if (category.name) payload.nome = category.name;
-    if (category.type) payload.tipo = category.type === 'income' ? 'RECEITA' : 'DESPESA';
+    if (category.type)
+      payload.tipo = category.type === "income" ? "RECEITA" : "DESPESA";
     if (category.icon) payload.icone = category.icon;
     if (category.color) payload.cor = category.color;
     if (category.groupId) payload.grupoId = Number(category.groupId);
@@ -522,13 +745,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await categoryService.update(id, payload);
       // Recarregar categorias do backend
       const cats = await categoryService.list();
-      const mappedCats: Category[] = (cats as any[]).map(c => ({
+      const mappedCats: Category[] = (cats as any[]).map((c) => ({
         id: String(c.id),
         name: c.nome,
-        type: c.tipo === 'RECEITA' ? 'income' : 'expense',
-        icon: c.icone ?? c.icon ?? '💰',
-        color: c.cor ?? c.color ?? '#10B981',
-        visibility: c.grupoId ? 'group' : 'personal',
+        type: c.tipo === "RECEITA" ? "income" : "expense",
+        icon: c.icone ?? c.icon ?? "💰",
+        color: c.cor ?? c.color ?? "#10B981",
+        visibility: c.grupoId ? "group" : "personal",
         groupId: c.grupoId ? String(c.grupoId) : undefined,
       }));
       setCategories(mappedCats);
@@ -544,13 +767,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await categoryService.delete(id);
       // Recarregar categorias do backend
       const cats = await categoryService.list();
-      const mappedCats: Category[] = (cats as any[]).map(c => ({
+      const mappedCats: Category[] = (cats as any[]).map((c) => ({
         id: String(c.id),
         name: c.nome,
-        type: c.tipo === 'RECEITA' ? 'income' : 'expense',
-        icon: c.icone ?? c.icon ?? '💰',
-        color: c.cor ?? c.color ?? '#10B981',
-        visibility: c.grupoId ? 'group' : 'personal',
+        type: c.tipo === "RECEITA" ? "income" : "expense",
+        icon: c.icone ?? c.icon ?? "💰",
+        color: c.cor ?? c.color ?? "#10B981",
+        visibility: c.grupoId ? "group" : "personal",
         groupId: c.grupoId ? String(c.grupoId) : undefined,
       }));
       setCategories(mappedCats);
@@ -561,29 +784,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   // Atualizar transação via API
-  const updateTransaction = async (id: string, transaction: Partial<Transaction>): Promise<void> => {
+  const updateTransaction = async (
+    id: string,
+    transaction: Partial<Transaction>,
+  ): Promise<void> => {
     const payload: any = {};
     if (transaction.description) payload.descricao = transaction.description;
     if (transaction.amount) payload.valor = transaction.amount;
     if (transaction.date) payload.data = transaction.date;
-    if (transaction.category) payload.categoriaId = Number(transaction.category);
-    if (transaction.type) payload.tipo = transaction.type === 'income' ? 'RECEITA' : 'DESPESA';
+    if (transaction.category)
+      payload.categoriaId = Number(transaction.category);
+    if (transaction.type)
+      payload.tipo = transaction.type === "income" ? "RECEITA" : "DESPESA";
 
     try {
       await transactionService.update(id, payload);
       // Recarregar transações do backend
       const trans = await transactionService.list();
-      const mappedTrans: Transaction[] = (trans as any[]).map(t => ({
+      const mappedTrans: Transaction[] = (trans as any[]).map((t) => ({
         id: String(t.id),
-        type: t.tipo === 'RECEITA' ? 'income' : 'expense',
+        type: t.tipo === "RECEITA" ? "income" : "expense",
         amount: Number(t.valor),
-        category: String(t.categoriaId ?? t.categoria?.id ?? ''),
-        categoryName: t.categoria?.nome ?? '',
-        categoryColor: t.categoria?.cor ?? '',
-        categoryIcon: t.categoria?.icone ?? '',
-        description: t.descricao ?? '',
-        date: (t.data ? new Date(t.data).toISOString() : new Date().toISOString()),
-        visibility: t.grupoId ? 'group' : 'personal',
+        category: String(t.categoriaId ?? t.categoria?.id ?? ""),
+        categoryName: t.categoria?.nome ?? "",
+        categoryColor: t.categoria?.cor ?? "",
+        categoryIcon: t.categoria?.icone ?? "",
+        description: t.descricao ?? "",
+        date: t.data
+          ? new Date(t.data).toISOString()
+          : new Date().toISOString(),
+        visibility: t.grupoId ? "group" : "personal",
         groupId: t.grupoId ? String(t.grupoId) : undefined,
       }));
       setTransactions(mappedTrans.reverse());
@@ -601,17 +831,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await transactionService.delete(id);
       // Recarregar transações do backend
       const trans = await transactionService.list();
-      const mappedTrans: Transaction[] = (trans as any[]).map(t => ({
+      const mappedTrans: Transaction[] = (trans as any[]).map((t) => ({
         id: String(t.id),
-        type: t.tipo === 'RECEITA' ? 'income' : 'expense',
+        type: t.tipo === "RECEITA" ? "income" : "expense",
         amount: Number(t.valor),
-        category: String(t.categoriaId ?? t.categoria?.id ?? ''),
-        categoryName: t.categoria?.nome ?? '',
-        categoryColor: t.categoria?.cor ?? '',
-        categoryIcon: t.categoria?.icone ?? '',
-        description: t.descricao ?? '',
-        date: (t.data ? new Date(t.data).toISOString() : new Date().toISOString()),
-        visibility: t.grupoId ? 'group' : 'personal',
+        category: String(t.categoriaId ?? t.categoria?.id ?? ""),
+        categoryName: t.categoria?.nome ?? "",
+        categoryColor: t.categoria?.cor ?? "",
+        categoryIcon: t.categoria?.icone ?? "",
+        description: t.descricao ?? "",
+        date: t.data
+          ? new Date(t.data).toISOString()
+          : new Date().toISOString(),
+        visibility: t.grupoId ? "group" : "personal",
         groupId: t.grupoId ? String(t.grupoId) : undefined,
       }));
       setTransactions(mappedTrans.reverse());
@@ -623,7 +855,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const addGroup = async (group: Omit<Group, 'id'>): Promise<void> => {
+  const addGroup = async (group: Omit<Group, "id">): Promise<void> => {
     const payload: any = {
       nome: group.name,
       descricao: group.description,
@@ -634,11 +866,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await gruposService.create(payload);
       // Recarregar grupos do backend
       const grupos = await gruposService.list();
-      const mappedGrupos: Group[] = (grupos as any[]).map(g => ({
+      const mappedGrupos: Group[] = (grupos as any[]).map((g) => ({
         id: String(g.id),
         name: g.nome,
-        description: g.descricao ?? '',
-        icon: '👥',
+        description: g.descricao ?? "",
+        icon: "👥",
         members: [],
       }));
       setGroups(mappedGrupos);
@@ -647,7 +879,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const updateGroup = async (id: string, group: Partial<Group>): Promise<void> => {
+  const updateGroup = async (
+    id: string,
+    group: Partial<Group>,
+  ): Promise<void> => {
     const payload: any = {};
     if (group.name) payload.nome = group.name;
     if (group.description) payload.descricao = group.description;
@@ -656,11 +891,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await gruposService.update(Number(id), payload);
       // Recarregar grupos do backend
       const grupos = await gruposService.list();
-      const mappedGrupos: Group[] = (grupos as any[]).map(g => ({
+      const mappedGrupos: Group[] = (grupos as any[]).map((g) => ({
         id: String(g.id),
         name: g.nome,
-        description: g.descricao ?? '',
-        icon: '👥',
+        description: g.descricao ?? "",
+        icon: "👥",
         members: [],
       }));
       setGroups(mappedGrupos);
@@ -674,11 +909,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await gruposService.delete(Number(id));
       // Recarregar grupos do backend
       const grupos = await gruposService.list();
-      const mappedGrupos: Group[] = (grupos as any[]).map(g => ({
+      const mappedGrupos: Group[] = (grupos as any[]).map((g) => ({
         id: String(g.id),
         name: g.nome,
-        description: g.descricao ?? '',
-        icon: '👥',
+        description: g.descricao ?? "",
+        icon: "👥",
         members: [],
       }));
       setGroups(mappedGrupos);
@@ -687,22 +922,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const addMembroGrupo = async (grupoId: string, usuarioId: number): Promise<void> => {
+  const addMembroGrupo = async (
+    grupoId: string,
+    usuarioId: number,
+  ): Promise<void> => {
     try {
       await gruposService.addMembro(Number(grupoId), usuarioId);
       // Recarregar grupos do backend para atualizar membros
       const grupos = await gruposService.list();
-      const mappedGrupos: Group[] = (grupos as any[]).map(g => ({
+      const mappedGrupos: Group[] = (grupos as any[]).map((g) => ({
         id: String(g.id),
         name: g.nome,
-        description: g.descricao ?? '',
-        icon: '👥',
+        description: g.descricao ?? "",
+        icon: "👥",
         proprietarioId: g.proprietarioId,
         members: (g.membros ?? []).map((m: any) => ({
           id: String(m.usuarioId),
-          name: m.usuario?.nome ?? '',
-          email: m.usuario?.email ?? '',
-          role: 'member' as const,
+          name: m.usuario?.nome ?? "",
+          email: m.usuario?.email ?? "",
+          role: "member" as const,
         })),
       }));
       setGroups(mappedGrupos);
@@ -711,22 +949,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const removeMembroGrupo = async (grupoId: string, usuarioId: number): Promise<void> => {
+  const removeMembroGrupo = async (
+    grupoId: string,
+    usuarioId: number,
+  ): Promise<void> => {
     try {
       await gruposService.removeMembro(Number(grupoId), usuarioId);
       // Recarregar grupos do backend
       const grupos = await gruposService.list();
-      const mappedGrupos: Group[] = (grupos as any[]).map(g => ({
+      const mappedGrupos: Group[] = (grupos as any[]).map((g) => ({
         id: String(g.id),
         name: g.nome,
-        description: g.descricao ?? '',
-        icon: '👥',
+        description: g.descricao ?? "",
+        icon: "👥",
         proprietarioId: g.proprietarioId,
         members: (g.membros ?? []).map((m: any) => ({
           id: String(m.usuarioId),
-          name: m.usuario?.nome ?? '',
-          email: m.usuario?.email ?? '',
-          role: 'member' as const,
+          name: m.usuario?.nome ?? "",
+          email: m.usuario?.email ?? "",
+          role: "member" as const,
         })),
       }));
       setGroups(mappedGrupos);
@@ -735,8 +976,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const addBudget = async (budget: Omit<Budget, 'id' | 'spent'>): Promise<void> => {
-    const [year, month] = budget.month.split('-');
+  const addBudget = async (
+    budget: Omit<Budget, "id" | "spent">,
+  ): Promise<void> => {
+    const [year, month] = budget.month.split("-");
     const payload: any = {
       valor: budget.limit,
       mes: Number(month),
@@ -749,15 +992,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await orcamentoService.create(payload);
       // Recarregar orçamentos do backend
       const orcamentos = await orcamentoService.list();
-      const mappedOrcamentos: Budget[] = (orcamentos as any[]).map(o => ({
+      const mappedOrcamentos: Budget[] = (orcamentos as any[]).map((o) => ({
         id: String(o.id),
-        categoryId: String(o.categoriaId ?? ''),
-        categoryName: o.categoriaNome ?? '',
-        categoryColor: o.categoriaColor ?? '#10B981',
+        categoryId: String(o.categoriaId ?? ""),
+        categoryName: o.categoriaNome ?? "",
+        categoryColor: o.categoriaColor ?? "#10B981",
         limit: Number(o.valor),
         spent: 0,
-        month: `${o.ano}-${String(o.mes).padStart(2, '0')}`,
-        visibility: o.grupoId ? 'group' : 'personal',
+        month: `${o.ano}-${String(o.mes).padStart(2, "0")}`,
+        visibility: o.grupoId ? "group" : "personal",
         groupId: o.grupoId ? String(o.grupoId) : undefined,
       }));
       setBudgets(mappedOrcamentos);
@@ -766,11 +1009,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const updateBudget = async (id: string, budget: Partial<Budget>): Promise<void> => {
+  const updateBudget = async (
+    id: string,
+    budget: Partial<Budget>,
+  ): Promise<void> => {
     const payload: any = {};
     if (budget.limit) payload.valor = budget.limit;
     if (budget.month) {
-      const [year, month] = budget.month.split('-');
+      const [year, month] = budget.month.split("-");
       payload.mes = Number(month);
       payload.ano = Number(year);
     }
@@ -780,15 +1026,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await orcamentoService.update(Number(id), payload);
       // Recarregar orçamentos do backend
       const orcamentos = await orcamentoService.list();
-      const mappedOrcamentos: Budget[] = (orcamentos as any[]).map(o => ({
+      const mappedOrcamentos: Budget[] = (orcamentos as any[]).map((o) => ({
         id: String(o.id),
-        categoryId: String(o.categoriaId ?? ''),
-        categoryName: o.categoriaNome ?? '',
-        categoryColor: o.categoriaColor ?? '#10B981',
+        categoryId: String(o.categoriaId ?? ""),
+        categoryName: o.categoriaNome ?? "",
+        categoryColor: o.categoriaColor ?? "#10B981",
         limit: Number(o.valor),
         spent: 0,
-        month: `${o.ano}-${String(o.mes).padStart(2, '0')}`,
-        visibility: o.grupoId ? 'group' : 'personal',
+        month: `${o.ano}-${String(o.mes).padStart(2, "0")}`,
+        visibility: o.grupoId ? "group" : "personal",
         groupId: o.grupoId ? String(o.grupoId) : undefined,
       }));
       setBudgets(mappedOrcamentos);
@@ -802,15 +1048,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await orcamentoService.delete(Number(id));
       // Recarregar orçamentos do backend
       const orcamentos = await orcamentoService.list();
-      const mappedOrcamentos: Budget[] = (orcamentos as any[]).map(o => ({
+      const mappedOrcamentos: Budget[] = (orcamentos as any[]).map((o) => ({
         id: String(o.id),
-        categoryId: String(o.categoriaId ?? ''),
-        categoryName: o.categoriaNome ?? '',
-        categoryColor: o.categoriaColor ?? '#10B981',
+        categoryId: String(o.categoriaId ?? ""),
+        categoryName: o.categoriaNome ?? "",
+        categoryColor: o.categoriaColor ?? "#10B981",
         limit: Number(o.valor),
         spent: 0,
-        month: `${o.ano}-${String(o.mes).padStart(2, '0')}`,
-        visibility: o.grupoId ? 'group' : 'personal',
+        month: `${o.ano}-${String(o.mes).padStart(2, "0")}`,
+        visibility: o.grupoId ? "group" : "personal",
         groupId: o.grupoId ? String(o.grupoId) : undefined,
       }));
       setBudgets(mappedOrcamentos);
@@ -819,7 +1065,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const addGoal = async (goal: Omit<Goal, 'id' | 'completed'>): Promise<void> => {
+  const addGoal = async (
+    goal: Omit<Goal, "id" | "completed">,
+  ): Promise<void> => {
     const payload: any = {
       nome: goal.name,
       valorAlvo: goal.targetAmount,
@@ -832,13 +1080,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await metasService.create(payload);
       // Recarregar metas do backend
       const metas = await metasService.list();
-      const mappedMetas: Goal[] = (metas as any[]).map(m => ({
+      const mappedMetas: Goal[] = (metas as any[]).map((m) => ({
         id: String(m.id),
         name: m.nome,
         targetAmount: Number(m.valorAlvo),
         currentAmount: Number(m.valorAtual ?? 0),
-        deadline: m.prazo ? new Date(m.prazo).toISOString() : '2026-12-31',
-        visibility: m.grupoId ? 'group' : 'personal',
+        deadline: m.prazo ? new Date(m.prazo).toISOString() : "2026-12-31",
+        visibility: m.grupoId ? "group" : "personal",
         groupId: m.grupoId ? String(m.grupoId) : undefined,
         completed: m.concluida ?? false,
       }));
@@ -852,7 +1100,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const payload: any = {};
     if (goal.name) payload.nome = goal.name;
     if (goal.targetAmount) payload.valorAlvo = goal.targetAmount;
-    if (goal.currentAmount !== undefined) payload.valorAtual = goal.currentAmount;
+    if (goal.currentAmount !== undefined)
+      payload.valorAtual = goal.currentAmount;
     if (goal.deadline) payload.prazo = goal.deadline;
     if (goal.completed !== undefined) payload.concluida = goal.completed;
 
@@ -860,13 +1109,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await metasService.update(Number(id), payload);
       // Recarregar metas do backend
       const metas = await metasService.list();
-      const mappedMetas: Goal[] = (metas as any[]).map(m => ({
+      const mappedMetas: Goal[] = (metas as any[]).map((m) => ({
         id: String(m.id),
         name: m.nome,
         targetAmount: Number(m.valorAlvo),
         currentAmount: Number(m.valorAtual ?? 0),
-        deadline: m.prazo ? new Date(m.prazo).toISOString() : '2026-12-31',
-        visibility: m.grupoId ? 'group' : 'personal',
+        deadline: m.prazo ? new Date(m.prazo).toISOString() : "2026-12-31",
+        visibility: m.grupoId ? "group" : "personal",
         groupId: m.grupoId ? String(m.grupoId) : undefined,
         completed: m.concluida ?? false,
       }));
@@ -881,13 +1130,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await metasService.delete(Number(id));
       // Recarregar metas do backend
       const metas = await metasService.list();
-      const mappedMetas: Goal[] = (metas as any[]).map(m => ({
+      const mappedMetas: Goal[] = (metas as any[]).map((m) => ({
         id: String(m.id),
         name: m.nome,
         targetAmount: Number(m.valorAlvo),
         currentAmount: Number(m.valorAtual ?? 0),
-        deadline: m.prazo ? new Date(m.prazo).toISOString() : '2026-12-31',
-        visibility: m.grupoId ? 'group' : 'personal',
+        deadline: m.prazo ? new Date(m.prazo).toISOString() : "2026-12-31",
+        visibility: m.grupoId ? "group" : "personal",
         groupId: m.grupoId ? String(m.grupoId) : undefined,
         completed: m.concluida ?? false,
       }));
@@ -898,30 +1147,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AppContext.Provider value={{
-      categories,
-      addCategory,
-      updateCategory,
-      deleteCategory,
-      transactions,
-      addTransaction,
-      updateTransaction,
-      deleteTransaction,
-      groups,
-      addGroup,
-      updateGroup,
-      deleteGroup,
-      addMembroGrupo,
-      removeMembroGrupo,
-      budgets,
-      addBudget,
-      updateBudget,
-      deleteBudget,
-      goals,
-      addGoal,
-      updateGoal,
-      deleteGoal,
-    }}>
+    <AppContext.Provider
+      value={{
+        categories,
+        refreshCategories,
+        refreshTransactions,
+        refreshBudgets,
+        refreshGoals,
+        refreshGroups,
+        addCategory,
+        updateCategory,
+        deleteCategory,
+        transactions,
+        addTransaction,
+        updateTransaction,
+        deleteTransaction,
+        groups,
+        addGroup,
+        updateGroup,
+        deleteGroup,
+        addMembroGrupo,
+        removeMembroGrupo,
+        budgets,
+        addBudget,
+        updateBudget,
+        deleteBudget,
+        goals,
+        addGoal,
+        updateGoal,
+        deleteGoal,
+      }}
+    >
       {children}
     </AppContext.Provider>
   );
@@ -930,7 +1186,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 export function useApp() {
   const context = useContext(AppContext);
   if (context === undefined) {
-    throw new Error('useApp must be used within an AppProvider');
+    throw new Error("useApp must be used within an AppProvider");
   }
   return context;
 }

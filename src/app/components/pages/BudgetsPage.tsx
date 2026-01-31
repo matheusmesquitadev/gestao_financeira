@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { Button } from '@/app/components/ui/button';
 import { useApp, Budget } from '@/app/contexts/AppContext';
@@ -20,9 +20,14 @@ import {
 import { toast } from 'sonner';
 
 export function BudgetsPage() {
-  const { budgets, categories, deleteBudget } = useApp();
+  const { budgets, categories, deleteBudget, refreshBudgets, refreshCategories } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | undefined>();
+
+  useEffect(() => {
+    refreshBudgets();
+    refreshCategories();
+  }, []);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [deletingBudgetId, setDeletingBudgetId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);

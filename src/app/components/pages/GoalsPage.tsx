@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { Button } from '@/app/components/ui/button';
 import { useApp, Goal } from '@/app/contexts/AppContext';
@@ -29,7 +29,7 @@ import { GoalEditModal } from '@/app/components/modals/GoalEditModal';
 import { toast } from 'sonner';
 
 export function GoalsPage() {
-  const { goals, updateGoal, deleteGoal } = useApp();
+  const { goals, updateGoal, deleteGoal, refreshGoals } = useApp();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -38,6 +38,10 @@ export function GoalsPage() {
   const [deletingGoalId, setDeletingGoalId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [contributionAmount, setContributionAmount] = useState('');
+
+  useEffect(() => {
+    refreshGoals();
+  }, []);
 
   const handleUpdateProgress = async (e: React.FormEvent) => {
     e.preventDefault();
