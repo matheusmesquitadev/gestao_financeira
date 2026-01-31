@@ -20,6 +20,7 @@ import {
 } from '@/app/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/app/components/ui/tabs';
 import { useApp, TransactionType } from '@/app/contexts/AppContext';
+import { useAuth } from '@/app/contexts/AuthContext';
 import { toast } from 'sonner';
 
 interface TransactionModalProps {
@@ -29,6 +30,7 @@ interface TransactionModalProps {
 
 export function TransactionModal({ open, onClose }: TransactionModalProps) {
   const { categories, addTransaction, groups } = useApp();
+  const { user } = useAuth();
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -36,10 +38,11 @@ export function TransactionModal({ open, onClose }: TransactionModalProps) {
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [visibility, setVisibility] = useState<'personal' | 'group'>('personal');
   const [groupId, setGroupId] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const availableCategories = categories.filter(c => c.type === type);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!amount || !categoryId || !description) {
@@ -47,24 +50,37 @@ export function TransactionModal({ open, onClose }: TransactionModalProps) {
       return;
     }
 
+    if (!user?.id) {
+      toast.error('Usuário não autenticado');
+      return;
+    }
+
     const selectedCategory = categories.find(c => c.id === categoryId);
     if (!selectedCategory) return;
 
-    addTransaction({
-      type,
-      amount: parseFloat(amount),
-      category: categoryId,
-      categoryName: selectedCategory.name,
-      categoryColor: selectedCategory.color,
-      categoryIcon: selectedCategory.icon,
-      description,
-      date,
-      visibility,
-      groupId: visibility === 'group' ? groupId : undefined
-    });
+    setLoading(true);
+    try {
+      await addTransaction({
+        type,
+        amount: parseFloat(amount),
+        category: categoryId,
+        categoryName: selectedCategory.name,
+        categoryColor: selectedCategory.color,
+        categoryIcon: selectedCategory.icon,
+        description,
+        date,
+        visibility,
+        usuarioId: Number(user.id),
+        groupId: visibility === 'group' ? groupId : undefined
+      });
 
-    toast.success('Transação adicionada com sucesso!');
-    handleClose();
+      toast.success('Transação adicionada com sucesso!');
+      handleClose();
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao adicionar transação');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleClose = () => {
@@ -189,8 +205,8 @@ export function TransactionModal({ open, onClose }: TransactionModalProps) {
             <Button type="button" variant="outline" onClick={handleClose}>
               Cancelar
             </Button>
-            <Button type="submit">
-              Salvar
+            <Button type="submit" disabled={loading}>
+              {loading ? 'Salvando...' : 'Salvar'}
             </Button>
           </DialogFooter>
         </form>

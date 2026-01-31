@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 export function ProfilePage() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useApp();
-  const [name, setName] = useState(user?.name || '');
+  const [nome, setName] = useState(user?.nome || '');
   const [email, setEmail] = useState(user?.email || '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -76,7 +76,7 @@ export function ProfilePage() {
             <div className="flex items-center gap-6">
               <Avatar className="w-20 h-20">
                 <AvatarFallback className="bg-blue-600 text-white text-2xl">
-                  {user ? getInitials(user.name) : 'U'}
+                  {user ? getInitials(user.nome) : 'U'}
                 </AvatarFallback>
               </Avatar>
               <div>
@@ -95,8 +95,8 @@ export function ProfilePage() {
               <div className="space-y-2">
                 <Label htmlFor="name">Nome completo</Label>
                 <Input
-                  id="name"
-                  value={name}
+                  id="nome"
+                  value={nome}
                   onChange={(e) => setName(e.target.value)}
                   required
                 />

@@ -18,33 +18,48 @@ export interface CreateCategoryDto {
 export const categoryService = {
   // Listar todas as categorias
   async list(): Promise<Category[]> {
-    const response = await api.get<{ categories: Category[] }>('/categories');
-    return response.categories || [];
+    return api.get<Category[]>('/categorias');
   },
 
-  // Listar categorias por tipo
+  // Listar categorias por tipo (usa query param `tipo` no backend)
   async listByType(type: 'income' | 'expense'): Promise<Category[]> {
-    const response = await api.get<{ categories: Category[] }>(`/categories?type=${type}`);
-    return response.categories || [];
+    // Mapear tipos frontend para backend
+    const tipo = type === 'income' ? 'RECEITA' : 'DESPESA';
+    return api.get<Category[]>(`/categorias?tipo=${tipo}`);
   },
 
   // Buscar categoria por ID
   async getById(id: string): Promise<Category> {
-    return api.get<Category>(`/categories/${id}`);
+    return api.get<Category>(`/categorias/${id}`);
   },
 
   // Criar nova categoria
   async create(data: CreateCategoryDto): Promise<Category> {
-    return api.post<Category>('/categories', data);
+    // Converter payload simples; o backend espera `nome`, `tipo`, `icone?`, `cor?`
+    const payload = {
+      nome: data.name,
+      tipo: data.type === 'income' ? 'RECEITA' : 'DESPESA',
+      icone: data.icon,
+      cor: data.color,
+      grupoId: (data as any).groupId || (data as any).grupoId 
+      ? parseInt((data as any).groupId || (data as any).grupoId, 10) // ← CONVERTER
+      : undefined,
+    } as any;
+    return api.post<Category>('/categorias', payload);
   },
 
   // Atualizar categoria
   async update(id: string, data: Partial<CreateCategoryDto>): Promise<Category> {
-    return api.put<Category>(`/categories/${id}`, data);
+    const payload: any = {};
+    if (data.name) payload.nome = data.name;
+    if (data.type) payload.tipo = data.type === 'income' ? 'RECEITA' : 'DESPESA';
+    if (data.icon) payload.icone = data.icon;
+    if (data.color) payload.cor = data.color;
+    return api.put<Category>(`/categorias/${id}`, payload);
   },
 
   // Deletar categoria
   async delete(id: string): Promise<void> {
-    await api.delete(`/categories/${id}`);
+    await api.delete(`/categorias/${id}`);
   },
 };

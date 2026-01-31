@@ -54,6 +54,7 @@ const colorOptions = [
 
 export function CategoryModal({ open, onClose }: CategoryModalProps) {
   const { addCategory, groups } = useApp();
+  const [loading, setLoading] = useState(false);
   const [name, setName] = useState('');
   const [type, setType] = useState<TransactionType>('expense');
   const [icon, setIcon] = useState('💰');
@@ -61,7 +62,7 @@ export function CategoryModal({ open, onClose }: CategoryModalProps) {
   const [visibility, setVisibility] = useState<'personal' | 'group'>('personal');
   const [groupId, setGroupId] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!name) {
@@ -69,17 +70,24 @@ export function CategoryModal({ open, onClose }: CategoryModalProps) {
       return;
     }
 
-    addCategory({
-      name,
-      type,
-      icon,
-      color,
-      visibility,
-      groupId: visibility === 'group' ? groupId : undefined
-    });
-
-    toast.success('Categoria criada com sucesso!');
-    handleClose();
+    setLoading(true);
+    try {
+      await addCategory({
+        name,
+        type,
+        icon,
+        color,
+        visibility,
+        groupId: visibility === 'group' ? groupId : undefined
+      });
+      toast.success('Categoria criada com sucesso!');
+      handleClose();
+    } catch (err: any) {
+      const message = err?.message || 'Erro ao criar categoria';
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleClose = () => {
@@ -211,8 +219,8 @@ export function CategoryModal({ open, onClose }: CategoryModalProps) {
             <Button type="button" variant="outline" onClick={handleClose}>
               Cancelar
             </Button>
-            <Button type="submit">
-              Criar Categoria
+            <Button type="submit" disabled={loading}>
+              {loading ? 'Salvando...' : 'Criar Categoria'}
             </Button>
           </DialogFooter>
         </form>

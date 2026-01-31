@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/app/components/ui/button';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { Wallet } from 'lucide-react';
+import { ThemeToggle } from '@/app/hooks/themeToggle';
 
-interface RegisterPageProps {
-  onSwitchToLogin: () => void;
-}
-
-export function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
+// ← REMOVER a interface
+export function RegisterPage() {
   const { register } = useAuth();
+  const navigate = useNavigate(); // ← ADICIONAR
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -36,6 +36,7 @@ export function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
     setLoading(true);
     try {
       await register(name, email, password);
+      navigate('/dashboard'); // ← ADICIONAR - redireciona após registro
     } catch (error) {
       console.error('Register error:', error);
       setError('Erro ao criar conta. Tente novamente.');
@@ -46,6 +47,11 @@ export function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 px-4">
+      {/* Theme Toggle Button */}
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
+
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">
@@ -113,14 +119,16 @@ export function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
           </form>
           <div className="mt-4 text-center text-sm">
             Já tem uma conta?{' '}
-            <Button
-              type="button"
-              variant="link"
-              className="px-0"
-              onClick={onSwitchToLogin}
-            >
-              Entrar
-            </Button>
+            {/* ← TROCAR onClick por Link */}
+            <Link to="/login">
+              <Button
+                type="button"
+                variant="link"
+                className="px-0"
+              >
+                Entrar
+              </Button>
+            </Link>
           </div>
         </CardContent>
       </Card>

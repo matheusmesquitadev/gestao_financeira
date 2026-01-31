@@ -3,24 +3,33 @@ import { api } from './api';
 export interface User {
   id: string;
   email: string;
-  name: string;
+  nome: string;
   avatar?: string;
 }
 
 export interface LoginRequest {
   email: string;
-  password: string;
+  senha: string;
 }
 
 export interface RegisterRequest {
   email: string;
-  password: string;
-  name: string;
+  senha: string;
+  nome: string;
+}
+export interface RegisterResponse {
+  id:number;
+  email: string;
+  senha: string;
+  nome: string;
+  criadoEm:string;
+
 }
 
+
 export interface AuthResponse {
-  token: string;
-  user: User;
+  access_token: string;
+  usuario: User;
 }
 
 export const authService = {
@@ -30,8 +39,8 @@ export const authService = {
   },
 
   // Registrar novo usuário
-  async register(data: RegisterRequest): Promise<AuthResponse> {
-    return api.post<AuthResponse>('/usuarios', data);
+  async register(data: RegisterRequest): Promise<RegisterResponse> {
+    return api.post<RegisterResponse>('/usuarios', data);
   },
 
   // Recuperar senha

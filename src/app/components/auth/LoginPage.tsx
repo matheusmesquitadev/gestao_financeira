@@ -1,18 +1,17 @@
 import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/app/components/ui/button';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { Wallet } from 'lucide-react';
+import { ThemeToggle } from '@/app/hooks/themeToggle';
 
-interface LoginPageProps {
-  onSwitchToRegister: () => void;
-  onSwitchToRecovery: () => void;
-}
-
-export function LoginPage({ onSwitchToRegister, onSwitchToRecovery }: LoginPageProps) {
+// ← REMOVER as props (interface inteira)
+export function LoginPage() {
   const { login } = useAuth();
+  const navigate = useNavigate(); // ← ADICIONAR
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -22,6 +21,7 @@ export function LoginPage({ onSwitchToRegister, onSwitchToRecovery }: LoginPageP
     setLoading(true);
     try {
       await login(email, password);
+      navigate('/dashboard'); // ← ADICIONAR - redireciona após login
     } catch (error) {
       console.error('Login error:', error);
     } finally {
@@ -31,6 +31,11 @@ export function LoginPage({ onSwitchToRegister, onSwitchToRecovery }: LoginPageP
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 px-4">
+      {/* Theme Toggle Button */}
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
+
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">
@@ -67,28 +72,32 @@ export function LoginPage({ onSwitchToRegister, onSwitchToRecovery }: LoginPageP
                 required
               />
             </div>
-            <Button
-              type="button"
-              variant="link"
-              className="px-0 text-sm"
-              onClick={onSwitchToRecovery}
-            >
-              Esqueceu sua senha?
-            </Button>
+            {/* ← TROCAR onClick por Link */}
+            <Link to="/recovery">
+              <Button
+                type="button"
+                variant="link"
+                className="px-0 text-sm"
+              >
+                Esqueceu sua senha?
+              </Button>
+            </Link>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Entrando...' : 'Entrar'}
             </Button>
           </form>
           <div className="mt-4 text-center text-sm">
             Não tem uma conta?{' '}
-            <Button
-              type="button"
-              variant="link"
-              className="px-0"
-              onClick={onSwitchToRegister}
-            >
-              Criar conta
-            </Button>
+            {/* ← TROCAR onClick por Link */}
+            <Link to="/register">
+              <Button
+                type="button"
+                variant="link"
+                className="px-0"
+              >
+                Criar conta
+              </Button>
+            </Link>
           </div>
         </CardContent>
       </Card>

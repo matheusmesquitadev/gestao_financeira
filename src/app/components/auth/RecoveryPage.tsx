@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/app/components/ui/button';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { Wallet, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ThemeToggle } from '@/app/hooks/themeToggle';
 
-interface RecoveryPageProps {
-  onSwitchToLogin: () => void;
-}
-
-export function RecoveryPage({ onSwitchToLogin }: RecoveryPageProps) {
+export function RecoveryPage() {
+  const navigate = useNavigate(); // ← ADICIONAR
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -28,6 +27,11 @@ export function RecoveryPage({ onSwitchToLogin }: RecoveryPageProps) {
   if (success) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 px-4">
+        {/* Theme Toggle Button */}
+        <div className="absolute top-4 right-4">
+          <ThemeToggle />
+        </div>
+
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1 text-center">
             <div className="flex justify-center mb-4">
@@ -42,7 +46,8 @@ export function RecoveryPage({ onSwitchToLogin }: RecoveryPageProps) {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={onSwitchToLogin} className="w-full">
+            {/* ← TROCAR onClick por navigate */}
+            <Button onClick={() => navigate('/login')} className="w-full">
               Voltar para login
             </Button>
           </CardContent>
@@ -53,6 +58,11 @@ export function RecoveryPage({ onSwitchToLogin }: RecoveryPageProps) {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 px-4">
+      {/* Theme Toggle Button */}
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
+
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">
@@ -81,11 +91,12 @@ export function RecoveryPage({ onSwitchToLogin }: RecoveryPageProps) {
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Enviando...' : 'Enviar link de recuperação'}
             </Button>
+            {/* ← TROCAR onClick por navigate */}
             <Button
               type="button"
               variant="ghost"
               className="w-full"
-              onClick={onSwitchToLogin}
+              onClick={() => navigate('/login')}
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Voltar para login

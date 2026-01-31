@@ -3,6 +3,7 @@ import { Button } from '@/app/components/ui/button';
 import { Avatar, AvatarFallback } from '@/app/components/ui/avatar';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { LogOut, User } from 'lucide-react';
+import { ThemeToggle } from '@/app/hooks/themeToggle';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,12 +38,13 @@ export function Header({ title, onProfileClick }: HeaderProps) {
         </div>
 
         <div className="flex items-center gap-4">
+          <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                 <Avatar>
                   <AvatarFallback className="bg-blue-600 text-white">
-                    {user ? getInitials(user.name) : 'U'}
+                    {user ? getInitials(user.nome) : 'U'}
                   </AvatarFallback>
                 </Avatar>
               </Button>
@@ -50,7 +52,7 @@ export function Header({ title, onProfileClick }: HeaderProps) {
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium">{user?.name}</p>
+                  <p className="text-sm font-medium">{user?.nome}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">{user?.email}</p>
                 </div>
               </DropdownMenuLabel>

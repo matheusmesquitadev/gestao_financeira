@@ -1,3 +1,5 @@
+import axios, { AxiosInstance, AxiosError, AxiosRequestConfig } from 'axios';
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -15,90 +17,62 @@ export interface ApiResponse<T> {
   message?: string;
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
-async function handleResponse<T>(response: Response): Promise<T> {
-  const contentType = response.headers.get('content-type');
-  let data;
+// Criar instância do axios com configurações padrão
+const axiosInstance: AxiosInstance = axios.create({
+  baseURL: API_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
 
-  if (contentType?.includes('application/json')) {
-    data = await response.json();
-  } else {
-    data = await response.text();
+// Interceptor para adicionar token em todas as requisições
+axiosInstance.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
+  return config;
+});
 
-  if (!response.ok) {
-    throw new ApiError(
-      response.status,
-      data?.message || data?.error || 'Erro na requisição',
-      data
-    );
+// Interceptor para tratar erros
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  (error: AxiosError<any>) => {
+    const status = error.response?.status || 0;
+    const message = error.response?.data?.message || 
+                    error.response?.data?.error || 
+                    error.message || 
+                    'Erro na requisição';
+    
+    throw new ApiError(status, message, error.response?.data);
   }
-
-  return data;
-}
+);
 
 export const api = {
-  async get<T>(endpoint: string, options?: RequestInit): Promise<T> {
-    const response = await fetch(`${API_URL}${endpoint}`, {
-      ...options,
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      },
-    });
-    return handleResponse<T>(response);
+  async get<T>(endpoint: string, config?: AxiosRequestConfig): Promise<T> {
+    const response = await axiosInstance.get<T>(endpoint, config);
+    return response.data;
   },
 
-  async post<T>(endpoint: string, body?: any, options?: RequestInit): Promise<T> {
-    const response = await fetch(`${API_URL}${endpoint}`, {
-      ...options,
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    return handleResponse<T>(response);
+  async post<T>(endpoint: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
+    const response = await axiosInstance.post<T>(endpoint, data, config);
+    return response.data;
   },
 
-  async put<T>(endpoint: string, body?: any, options?: RequestInit): Promise<T> {
-    const response = await fetch(`${API_URL}${endpoint}`, {
-      ...options,
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    return handleResponse<T>(response);
+  async put<T>(endpoint: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
+    const response = await axiosInstance.put<T>(endpoint, data, config);
+    return response.data;
   },
 
-  async delete<T>(endpoint: string, options?: RequestInit): Promise<T> {
-    const response = await fetch(`${API_URL}${endpoint}`, {
-      ...options,
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      },
-    });
-    return handleResponse<T>(response);
+  async delete<T>(endpoint: string, config?: AxiosRequestConfig): Promise<T> {
+    const response = await axiosInstance.delete<T>(endpoint, config);
+    return response.data;
   },
 
-  async patch<T>(endpoint: string, body?: any, options?: RequestInit): Promise<T> {
-    const response = await fetch(`${API_URL}${endpoint}`, {
-      ...options,
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    return handleResponse<T>(response);
+  async patch<T>(endpoint: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
+    const response = await axiosInstance.patch<T>(endpoint, data, config);
+    return response.data;
   },
 };

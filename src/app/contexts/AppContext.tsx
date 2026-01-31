@@ -1,4 +1,9 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import { categoryService } from '@/services/categoryService';
+import { transactionService } from '@/services/transactionService';
+import { orcamentoService } from '@/services/orcamentoService';
+import { metasService } from '@/services/metasService';
+import { gruposService } from '@/services/gruposService';
 
 export type TransactionType = 'income' | 'expense';
 export type Visibility = 'personal' | 'group';
@@ -24,6 +29,7 @@ export interface Transaction {
   description: string;
   date: string;
   visibility: Visibility;
+  usuarioId?: number;
   groupId?: string;
 }
 
@@ -32,6 +38,7 @@ export interface Group {
   name: string;
   description: string;
   icon: string;
+  proprietarioId?: number;
   members: GroupMember[];
 }
 
@@ -66,25 +73,28 @@ export interface Goal {
 }
 
 interface AppContextType {
-  theme: 'light' | 'dark';
-  toggleTheme: () => void;
   categories: Category[];
-  addCategory: (category: Omit<Category, 'id'>) => void;
-  updateCategory: (id: string, category: Partial<Category>) => void;
-  deleteCategory: (id: string) => void;
+  addCategory: (category: Omit<Category, 'id'>) => Promise<void>;
+  updateCategory: (id: string, category: Partial<Category>) => Promise<void>;
+  deleteCategory: (id: string) => Promise<void>;
   transactions: Transaction[];
-  addTransaction: (transaction: Omit<Transaction, 'id'>) => void;
-  updateTransaction: (id: string, transaction: Partial<Transaction>) => void;
-  deleteTransaction: (id: string) => void;
+  addTransaction: (transaction: Omit<Transaction, 'id'>) => Promise<void>;
+  updateTransaction: (id: string, transaction: Partial<Transaction>) => Promise<void>;
+  deleteTransaction: (id: string) => Promise<void>;
   groups: Group[];
-  addGroup: (group: Omit<Group, 'id'>) => void;
-  updateGroup: (id: string, group: Partial<Group>) => void;
+  addGroup: (group: Omit<Group, 'id'>) => Promise<void>;
+  updateGroup: (id: string, group: Partial<Group>) => Promise<void>;
+  deleteGroup: (id: string) => Promise<void>;
+  addMembroGrupo: (grupoId: string, usuarioId: number) => Promise<void>;
+  removeMembroGrupo: (grupoId: string, usuarioId: number) => Promise<void>;
   budgets: Budget[];
-  addBudget: (budget: Omit<Budget, 'id' | 'spent'>) => void;
-  updateBudget: (id: string, budget: Partial<Budget>) => void;
+  addBudget: (budget: Omit<Budget, 'id' | 'spent'>) => Promise<void>;
+  updateBudget: (id: string, budget: Partial<Budget>) => Promise<void>;
+  deleteBudget: (id: string) => Promise<void>;
   goals: Goal[];
-  addGoal: (goal: Omit<Goal, 'id' | 'completed'>) => void;
-  updateGoal: (id: string, goal: Partial<Goal>) => void;
+  addGoal: (goal: Omit<Goal, 'id' | 'completed'>) => Promise<void>;
+  updateGoal: (id: string, goal: Partial<Goal>) => Promise<void>;
+  deleteGoal: (id: string) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -287,105 +297,607 @@ const mockGoals: Goal[] = [
 ];
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const [categories, setCategories] = useState<Category[]>(mockCategories);
-  const [transactions, setTransactions] = useState<Transaction[]>(mockTransactions);
-  const [groups, setGroups] = useState<Group[]>(mockGroups);
-  const [budgets, setBudgets] = useState<Budget[]>(mockBudgets);
-  const [goals, setGoals] = useState<Goal[]>(mockGoals);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-  }, [theme]);
+  const addCategory = async (category: Omit<Category, 'id'>): Promise<void> => {
+    const payload = {
+      name: category.name,
+      type: category.type,
+      icon: category.icon,
+      color: category.color,
+      grupoId: category.visibility === 'group' ? category.groupId : undefined,
+    } as any;
 
-  const toggleTheme = () => {
-    setTheme(prev => prev === 'light' ? 'dark' : 'light');
-  };
-
-  const addCategory = (category: Omit<Category, 'id'>) => {
-    const newCategory = {
-      ...category,
-      id: Date.now().toString()
-    };
-    setCategories(prev => [...prev, newCategory]);
-  };
-
-  const updateCategory = (id: string, category: Partial<Category>) => {
-    setCategories(prev => prev.map(c => c.id === id ? { ...c, ...category } : c));
-  };
-
-  const deleteCategory = (id: string) => {
-    setCategories(prev => prev.filter(c => c.id !== id));
-  };
-
-  const addTransaction = (transaction: Omit<Transaction, 'id'>) => {
-    const newTransaction = {
-      ...transaction,
-      id: Date.now().toString()
-    };
-    setTransactions(prev => [newTransaction, ...prev]);
-
-    // Atualizar orçamentos
-    if (transaction.type === 'expense') {
-      setBudgets(prev => prev.map(budget => {
-        if (budget.categoryId === transaction.category) {
-          return { ...budget, spent: budget.spent + transaction.amount };
-        }
-        return budget;
+    try {
+      await categoryService.create(payload);
+      // Recarregar categorias do backend
+      const cats = await categoryService.list();
+      const mappedCats: Category[] = (cats as any[]).map(c => ({
+        id: String(c.id),
+        name: c.nome,
+        type: c.tipo === 'RECEITA' ? 'income' : 'expense',
+        icon: c.icone ?? c.icon ?? '💰',
+        color: c.cor ?? c.color ?? '#10B981',
+        visibility: c.grupoId ? 'group' : 'personal',
+        groupId: c.grupoId ? String(c.grupoId) : undefined,
       }));
+      setCategories(mappedCats);
+    } catch (err) {
+      // Propagar erro sem fallback local
+      throw err;
     }
   };
 
-  const updateTransaction = (id: string, transaction: Partial<Transaction>) => {
-    setTransactions(prev => prev.map(t => t.id === id ? { ...t, ...transaction } : t));
+  // Buscar categoria em memória
+  const getCategory = (id: string) => {
+    return categories.find(c => c.id === id);
   };
 
-  const deleteTransaction = (id: string) => {
-    setTransactions(prev => prev.filter(t => t.id !== id));
+  // Carregar categorias, transações, orçamentos, metas e grupos do backend ao montar
+  useEffect(() => {
+    let mounted = true;
+
+    (async () => {
+      try {
+        const cats = await categoryService.list();
+        if (!mounted) return;
+        const mappedCats: Category[] = (cats as any[]).map(c => ({
+          id: String(c.id),
+          name: c.nome,
+          type: c.tipo === 'RECEITA' ? 'income' : 'expense',
+          icon: c.icone ?? c.icon ?? '💰',
+          color: c.cor ?? c.color ?? '#10B981',
+          visibility: c.grupoId ? 'group' : 'personal',
+          groupId: c.grupoId ? String(c.grupoId) : undefined,
+        }));
+        setCategories(mappedCats);
+      } catch (err) {
+        setCategories([]);
+      }
+
+      try {
+        const trans = await transactionService.list();
+        if (!mounted) return;
+        const mappedTrans: Transaction[] = (trans as any[]).map(t => ({
+          id: String(t.id),
+          type: t.tipo === 'RECEITA' ? 'income' : 'expense',
+          amount: Number(t.valor),
+          category: String(t.categoriaId ?? t.categoria?.id ?? ''),
+          categoryName: t.categoria?.nome ?? 'Categoria Desconhecida',
+          categoryColor: t.categoria?.cor ?? '#6B7280',
+          categoryIcon: t.categoria?.icone ?? '💰',
+          description: t.descricao ?? '',
+          date: (t.data ? new Date(t.data).toISOString() : new Date().toISOString()),
+          visibility: t.grupoId ? 'group' : 'personal',
+          groupId: t.grupoId ? String(t.grupoId) : undefined,
+        }));
+        setTransactions(mappedTrans.reverse());
+
+        // Carregar orçamentos APÓS transações, para poder calcular o spent
+        try {
+          const orcamentos = await orcamentoService.list();
+          if (!mounted) return;
+          
+          const mappedOrcamentos: Budget[] = (orcamentos as any[]).map(o => {
+            // Calcular spent com base nas transações do mês
+            const budgetMonth = `${o.ano}-${String(o.mes).padStart(2, '0')}`;
+            const spent = mappedTrans
+              .filter(t => {
+                // Verifica se a transação é despesa, da categoria correta e do mês correto
+                const transactionMonth = new Date(t.date).toISOString().substring(0, 7);
+                return t.type === 'expense' && t.category === String(o.categoriaId) && transactionMonth === budgetMonth;
+              })
+              .reduce((sum, t) => sum + t.amount, 0);
+
+            return {
+              id: String(o.id),
+              categoryId: String(o.categoriaId ?? ''),
+              categoryName: o.categoriaNome ?? '',
+              categoryColor: o.categoriaColor ?? '#10B981',
+              limit: Number(o.valor),
+              spent: spent,
+              month: budgetMonth,
+              visibility: o.grupoId ? 'group' : 'personal',
+              groupId: o.grupoId ? String(o.grupoId) : undefined,
+            };
+          });
+          setBudgets(mappedOrcamentos);
+        } catch (err) {
+          setBudgets([]);
+        }
+      } catch (err) {
+        setTransactions([]);
+      }
+
+      try {
+        const metas = await metasService.list();
+        if (!mounted) return;
+        const mappedMetas: Goal[] = (metas as any[]).map(m => ({
+          id: String(m.id),
+          name: m.nome,
+          targetAmount: Number(m.valorAlvo),
+          currentAmount: Number(m.valorAtual ?? 0),
+          deadline: m.prazo ? new Date(m.prazo).toISOString() : '2026-12-31',
+          visibility: m.grupoId ? 'group' : 'personal',
+          groupId: m.grupoId ? String(m.grupoId) : undefined,
+          completed: m.concluida ?? false,
+        }));
+        setGoals(mappedMetas);
+      } catch (err) {
+        setGoals([]);
+      }
+
+      try {
+        const grupos = await gruposService.list();
+        if (!mounted) return;
+        const mappedGrupos: Group[] = (grupos as any[]).map(g => ({
+          id: String(g.id),
+          name: g.nome,
+          description: g.descricao ?? '',
+          icon: '👥',
+          proprietarioId: g.proprietarioId,
+          members: (g.membros ?? []).map((m: any) => ({
+            id: String(m.usuarioId),
+            name: m.usuario?.nome ?? '',
+            email: m.usuario?.email ?? '',
+            role: 'member' as const, // TODO: implementar roles no backend
+          })),
+        }));
+        setGroups(mappedGrupos);
+      } catch (err) {
+        setGroups([]);
+      }
+    })();
+
+    return () => { mounted = false; };
+  }, []);
+
+  // Helper para recalcular spent dos orçamentos baseado nas transações
+  const recalculateBudgetSpent = (trans: Transaction[], currentBudgets: Budget[]): Budget[] => {
+    return currentBudgets.map(budget => {
+      const spent = trans
+        .filter(t => {
+          const transactionMonth = new Date(t.date).toISOString().substring(0, 7);
+          return t.type === 'expense' && t.category === budget.categoryId && transactionMonth === budget.month;
+        })
+        .reduce((sum, t) => sum + t.amount, 0);
+      
+      return { ...budget, spent };
+    });
   };
 
-  const addGroup = (group: Omit<Group, 'id'>) => {
-    const newGroup = {
-      ...group,
-      id: Date.now().toString()
+  // Criar transação via API
+  const addTransaction = async (transaction: Omit<Transaction, 'id'>): Promise<void> => {
+    const payload: any = {
+      type: transaction.type,
+      amount: transaction.amount,
+      date: transaction.date,
+      description: transaction.description,
+      category: transaction.category,
+      usuarioId: transaction.usuarioId,
+      grupoId: transaction.groupId ? Number(transaction.groupId) : undefined,
     };
-    setGroups(prev => [...prev, newGroup]);
+
+    try {
+      await transactionService.create(payload);
+      // Recarregar transações do backend
+      const trans = await transactionService.list();
+      const mappedTrans: Transaction[] = (trans as any[]).map(t => ({
+        id: String(t.id),
+        type: t.tipo === 'RECEITA' ? 'income' : 'expense',
+        amount: Number(t.valor),
+        category: String(t.categoriaId ?? t.categoria?.id ?? ''),
+        categoryName: t.categoria?.nome ?? '',
+        categoryColor: t.categoria?.cor ?? '',
+        categoryIcon: t.categoria?.icone ?? '',
+        description: t.descricao ?? '',
+        date: (t.data ? new Date(t.data).toISOString() : new Date().toISOString()),
+        visibility: t.grupoId ? 'group' : 'personal',
+        groupId: t.grupoId ? String(t.grupoId) : undefined,
+      }));
+      setTransactions(mappedTrans.reverse());
+      // Recalcular budgets com as novas transações
+      setBudgets(recalculateBudgetSpent(mappedTrans, budgets));
+    } catch (err) {
+      // Propagar erro sem fallback local
+      throw err;
+    }
   };
 
-  const updateGroup = (id: string, group: Partial<Group>) => {
-    setGroups(prev => prev.map(g => g.id === id ? { ...g, ...group } : g));
+  // Atualizar categoria via API
+  const updateCategory = async (id: string, category: Partial<Category>): Promise<void> => {
+    const payload: any = {};
+    if (category.name) payload.nome = category.name;
+    if (category.type) payload.tipo = category.type === 'income' ? 'RECEITA' : 'DESPESA';
+    if (category.icon) payload.icone = category.icon;
+    if (category.color) payload.cor = category.color;
+    if (category.groupId) payload.grupoId = Number(category.groupId);
+
+    try {
+      await categoryService.update(id, payload);
+      // Recarregar categorias do backend
+      const cats = await categoryService.list();
+      const mappedCats: Category[] = (cats as any[]).map(c => ({
+        id: String(c.id),
+        name: c.nome,
+        type: c.tipo === 'RECEITA' ? 'income' : 'expense',
+        icon: c.icone ?? c.icon ?? '💰',
+        color: c.cor ?? c.color ?? '#10B981',
+        visibility: c.grupoId ? 'group' : 'personal',
+        groupId: c.grupoId ? String(c.grupoId) : undefined,
+      }));
+      setCategories(mappedCats);
+    } catch (err) {
+      // Propagar erro sem fallback local
+      throw err;
+    }
   };
 
-  const addBudget = (budget: Omit<Budget, 'id' | 'spent'>) => {
-    const newBudget = {
-      ...budget,
-      id: Date.now().toString(),
-      spent: 0
+  // Deletar categoria via API
+  const deleteCategory = async (id: string): Promise<void> => {
+    try {
+      await categoryService.delete(id);
+      // Recarregar categorias do backend
+      const cats = await categoryService.list();
+      const mappedCats: Category[] = (cats as any[]).map(c => ({
+        id: String(c.id),
+        name: c.nome,
+        type: c.tipo === 'RECEITA' ? 'income' : 'expense',
+        icon: c.icone ?? c.icon ?? '💰',
+        color: c.cor ?? c.color ?? '#10B981',
+        visibility: c.grupoId ? 'group' : 'personal',
+        groupId: c.grupoId ? String(c.grupoId) : undefined,
+      }));
+      setCategories(mappedCats);
+    } catch (err) {
+      // Propagar erro sem fallback local
+      throw err;
+    }
+  };
+
+  // Atualizar transação via API
+  const updateTransaction = async (id: string, transaction: Partial<Transaction>): Promise<void> => {
+    const payload: any = {};
+    if (transaction.description) payload.descricao = transaction.description;
+    if (transaction.amount) payload.valor = transaction.amount;
+    if (transaction.date) payload.data = transaction.date;
+    if (transaction.category) payload.categoriaId = Number(transaction.category);
+    if (transaction.type) payload.tipo = transaction.type === 'income' ? 'RECEITA' : 'DESPESA';
+
+    try {
+      await transactionService.update(id, payload);
+      // Recarregar transações do backend
+      const trans = await transactionService.list();
+      const mappedTrans: Transaction[] = (trans as any[]).map(t => ({
+        id: String(t.id),
+        type: t.tipo === 'RECEITA' ? 'income' : 'expense',
+        amount: Number(t.valor),
+        category: String(t.categoriaId ?? t.categoria?.id ?? ''),
+        categoryName: t.categoria?.nome ?? '',
+        categoryColor: t.categoria?.cor ?? '',
+        categoryIcon: t.categoria?.icone ?? '',
+        description: t.descricao ?? '',
+        date: (t.data ? new Date(t.data).toISOString() : new Date().toISOString()),
+        visibility: t.grupoId ? 'group' : 'personal',
+        groupId: t.grupoId ? String(t.grupoId) : undefined,
+      }));
+      setTransactions(mappedTrans.reverse());
+      // Recalcular budgets com as transações atualizadas
+      setBudgets(recalculateBudgetSpent(mappedTrans, budgets));
+    } catch (err) {
+      // Propagar erro sem fallback local
+      throw err;
+    }
+  };
+
+  // Deletar transação via API
+  const deleteTransaction = async (id: string): Promise<void> => {
+    try {
+      await transactionService.delete(id);
+      // Recarregar transações do backend
+      const trans = await transactionService.list();
+      const mappedTrans: Transaction[] = (trans as any[]).map(t => ({
+        id: String(t.id),
+        type: t.tipo === 'RECEITA' ? 'income' : 'expense',
+        amount: Number(t.valor),
+        category: String(t.categoriaId ?? t.categoria?.id ?? ''),
+        categoryName: t.categoria?.nome ?? '',
+        categoryColor: t.categoria?.cor ?? '',
+        categoryIcon: t.categoria?.icone ?? '',
+        description: t.descricao ?? '',
+        date: (t.data ? new Date(t.data).toISOString() : new Date().toISOString()),
+        visibility: t.grupoId ? 'group' : 'personal',
+        groupId: t.grupoId ? String(t.grupoId) : undefined,
+      }));
+      setTransactions(mappedTrans.reverse());
+      // Recalcular budgets com as transações atualizadas
+      setBudgets(recalculateBudgetSpent(mappedTrans, budgets));
+    } catch (err) {
+      // Propagar erro sem fallback local
+      throw err;
+    }
+  };
+
+  const addGroup = async (group: Omit<Group, 'id'>): Promise<void> => {
+    const payload: any = {
+      nome: group.name,
+      descricao: group.description,
+      proprietarioId: group.proprietarioId,
     };
-    setBudgets(prev => [...prev, newBudget]);
+
+    try {
+      await gruposService.create(payload);
+      // Recarregar grupos do backend
+      const grupos = await gruposService.list();
+      const mappedGrupos: Group[] = (grupos as any[]).map(g => ({
+        id: String(g.id),
+        name: g.nome,
+        description: g.descricao ?? '',
+        icon: '👥',
+        members: [],
+      }));
+      setGroups(mappedGrupos);
+    } catch (err) {
+      throw err;
+    }
   };
 
-  const updateBudget = (id: string, budget: Partial<Budget>) => {
-    setBudgets(prev => prev.map(b => b.id === id ? { ...b, ...budget } : b));
+  const updateGroup = async (id: string, group: Partial<Group>): Promise<void> => {
+    const payload: any = {};
+    if (group.name) payload.nome = group.name;
+    if (group.description) payload.descricao = group.description;
+
+    try {
+      await gruposService.update(Number(id), payload);
+      // Recarregar grupos do backend
+      const grupos = await gruposService.list();
+      const mappedGrupos: Group[] = (grupos as any[]).map(g => ({
+        id: String(g.id),
+        name: g.nome,
+        description: g.descricao ?? '',
+        icon: '👥',
+        members: [],
+      }));
+      setGroups(mappedGrupos);
+    } catch (err) {
+      throw err;
+    }
   };
 
-  const addGoal = (goal: Omit<Goal, 'id' | 'completed'>) => {
-    const newGoal = {
-      ...goal,
-      id: Date.now().toString(),
-      completed: false
+  const deleteGroup = async (id: string): Promise<void> => {
+    try {
+      await gruposService.delete(Number(id));
+      // Recarregar grupos do backend
+      const grupos = await gruposService.list();
+      const mappedGrupos: Group[] = (grupos as any[]).map(g => ({
+        id: String(g.id),
+        name: g.nome,
+        description: g.descricao ?? '',
+        icon: '👥',
+        members: [],
+      }));
+      setGroups(mappedGrupos);
+    } catch (err) {
+      throw err;
+    }
+  };
+
+  const addMembroGrupo = async (grupoId: string, usuarioId: number): Promise<void> => {
+    try {
+      await gruposService.addMembro(Number(grupoId), usuarioId);
+      // Recarregar grupos do backend para atualizar membros
+      const grupos = await gruposService.list();
+      const mappedGrupos: Group[] = (grupos as any[]).map(g => ({
+        id: String(g.id),
+        name: g.nome,
+        description: g.descricao ?? '',
+        icon: '👥',
+        proprietarioId: g.proprietarioId,
+        members: (g.membros ?? []).map((m: any) => ({
+          id: String(m.usuarioId),
+          name: m.usuario?.nome ?? '',
+          email: m.usuario?.email ?? '',
+          role: 'member' as const,
+        })),
+      }));
+      setGroups(mappedGrupos);
+    } catch (err) {
+      throw err;
+    }
+  };
+
+  const removeMembroGrupo = async (grupoId: string, usuarioId: number): Promise<void> => {
+    try {
+      await gruposService.removeMembro(Number(grupoId), usuarioId);
+      // Recarregar grupos do backend
+      const grupos = await gruposService.list();
+      const mappedGrupos: Group[] = (grupos as any[]).map(g => ({
+        id: String(g.id),
+        name: g.nome,
+        description: g.descricao ?? '',
+        icon: '👥',
+        proprietarioId: g.proprietarioId,
+        members: (g.membros ?? []).map((m: any) => ({
+          id: String(m.usuarioId),
+          name: m.usuario?.nome ?? '',
+          email: m.usuario?.email ?? '',
+          role: 'member' as const,
+        })),
+      }));
+      setGroups(mappedGrupos);
+    } catch (err) {
+      throw err;
+    }
+  };
+
+  const addBudget = async (budget: Omit<Budget, 'id' | 'spent'>): Promise<void> => {
+    const [year, month] = budget.month.split('-');
+    const payload: any = {
+      valor: budget.limit,
+      mes: Number(month),
+      ano: Number(year),
+      categoriaId: Number(budget.categoryId),
+      grupoId: budget.groupId ? Number(budget.groupId) : undefined,
     };
-    setGoals(prev => [...prev, newGoal]);
+
+    try {
+      await orcamentoService.create(payload);
+      // Recarregar orçamentos do backend
+      const orcamentos = await orcamentoService.list();
+      const mappedOrcamentos: Budget[] = (orcamentos as any[]).map(o => ({
+        id: String(o.id),
+        categoryId: String(o.categoriaId ?? ''),
+        categoryName: o.categoriaNome ?? '',
+        categoryColor: o.categoriaColor ?? '#10B981',
+        limit: Number(o.valor),
+        spent: 0,
+        month: `${o.ano}-${String(o.mes).padStart(2, '0')}`,
+        visibility: o.grupoId ? 'group' : 'personal',
+        groupId: o.grupoId ? String(o.grupoId) : undefined,
+      }));
+      setBudgets(mappedOrcamentos);
+    } catch (err) {
+      throw err;
+    }
   };
 
-  const updateGoal = (id: string, goal: Partial<Goal>) => {
-    setGoals(prev => prev.map(g => g.id === id ? { ...g, ...goal } : g));
+  const updateBudget = async (id: string, budget: Partial<Budget>): Promise<void> => {
+    const payload: any = {};
+    if (budget.limit) payload.valor = budget.limit;
+    if (budget.month) {
+      const [year, month] = budget.month.split('-');
+      payload.mes = Number(month);
+      payload.ano = Number(year);
+    }
+    if (budget.categoryId) payload.categoriaId = Number(budget.categoryId);
+
+    try {
+      await orcamentoService.update(Number(id), payload);
+      // Recarregar orçamentos do backend
+      const orcamentos = await orcamentoService.list();
+      const mappedOrcamentos: Budget[] = (orcamentos as any[]).map(o => ({
+        id: String(o.id),
+        categoryId: String(o.categoriaId ?? ''),
+        categoryName: o.categoriaNome ?? '',
+        categoryColor: o.categoriaColor ?? '#10B981',
+        limit: Number(o.valor),
+        spent: 0,
+        month: `${o.ano}-${String(o.mes).padStart(2, '0')}`,
+        visibility: o.grupoId ? 'group' : 'personal',
+        groupId: o.grupoId ? String(o.grupoId) : undefined,
+      }));
+      setBudgets(mappedOrcamentos);
+    } catch (err) {
+      throw err;
+    }
+  };
+
+  const deleteBudget = async (id: string): Promise<void> => {
+    try {
+      await orcamentoService.delete(Number(id));
+      // Recarregar orçamentos do backend
+      const orcamentos = await orcamentoService.list();
+      const mappedOrcamentos: Budget[] = (orcamentos as any[]).map(o => ({
+        id: String(o.id),
+        categoryId: String(o.categoriaId ?? ''),
+        categoryName: o.categoriaNome ?? '',
+        categoryColor: o.categoriaColor ?? '#10B981',
+        limit: Number(o.valor),
+        spent: 0,
+        month: `${o.ano}-${String(o.mes).padStart(2, '0')}`,
+        visibility: o.grupoId ? 'group' : 'personal',
+        groupId: o.grupoId ? String(o.grupoId) : undefined,
+      }));
+      setBudgets(mappedOrcamentos);
+    } catch (err) {
+      throw err;
+    }
+  };
+
+  const addGoal = async (goal: Omit<Goal, 'id' | 'completed'>): Promise<void> => {
+    const payload: any = {
+      nome: goal.name,
+      valorAlvo: goal.targetAmount,
+      valorAtual: goal.currentAmount,
+      prazo: goal.deadline,
+      grupoId: goal.groupId ? Number(goal.groupId) : undefined,
+    };
+
+    try {
+      await metasService.create(payload);
+      // Recarregar metas do backend
+      const metas = await metasService.list();
+      const mappedMetas: Goal[] = (metas as any[]).map(m => ({
+        id: String(m.id),
+        name: m.nome,
+        targetAmount: Number(m.valorAlvo),
+        currentAmount: Number(m.valorAtual ?? 0),
+        deadline: m.prazo ? new Date(m.prazo).toISOString() : '2026-12-31',
+        visibility: m.grupoId ? 'group' : 'personal',
+        groupId: m.grupoId ? String(m.grupoId) : undefined,
+        completed: m.concluida ?? false,
+      }));
+      setGoals(mappedMetas);
+    } catch (err) {
+      throw err;
+    }
+  };
+
+  const updateGoal = async (id: string, goal: Partial<Goal>): Promise<void> => {
+    const payload: any = {};
+    if (goal.name) payload.nome = goal.name;
+    if (goal.targetAmount) payload.valorAlvo = goal.targetAmount;
+    if (goal.currentAmount !== undefined) payload.valorAtual = goal.currentAmount;
+    if (goal.deadline) payload.prazo = goal.deadline;
+    if (goal.completed !== undefined) payload.concluida = goal.completed;
+
+    try {
+      await metasService.update(Number(id), payload);
+      // Recarregar metas do backend
+      const metas = await metasService.list();
+      const mappedMetas: Goal[] = (metas as any[]).map(m => ({
+        id: String(m.id),
+        name: m.nome,
+        targetAmount: Number(m.valorAlvo),
+        currentAmount: Number(m.valorAtual ?? 0),
+        deadline: m.prazo ? new Date(m.prazo).toISOString() : '2026-12-31',
+        visibility: m.grupoId ? 'group' : 'personal',
+        groupId: m.grupoId ? String(m.grupoId) : undefined,
+        completed: m.concluida ?? false,
+      }));
+      setGoals(mappedMetas);
+    } catch (err) {
+      throw err;
+    }
+  };
+
+  const deleteGoal = async (id: string): Promise<void> => {
+    try {
+      await metasService.delete(Number(id));
+      // Recarregar metas do backend
+      const metas = await metasService.list();
+      const mappedMetas: Goal[] = (metas as any[]).map(m => ({
+        id: String(m.id),
+        name: m.nome,
+        targetAmount: Number(m.valorAlvo),
+        currentAmount: Number(m.valorAtual ?? 0),
+        deadline: m.prazo ? new Date(m.prazo).toISOString() : '2026-12-31',
+        visibility: m.grupoId ? 'group' : 'personal',
+        groupId: m.grupoId ? String(m.grupoId) : undefined,
+        completed: m.concluida ?? false,
+      }));
+      setGoals(mappedMetas);
+    } catch (err) {
+      throw err;
+    }
   };
 
   return (
     <AppContext.Provider value={{
-      theme,
-      toggleTheme,
       categories,
       addCategory,
       updateCategory,
@@ -397,12 +909,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       groups,
       addGroup,
       updateGroup,
+      deleteGroup,
+      addMembroGrupo,
+      removeMembroGrupo,
       budgets,
       addBudget,
       updateBudget,
+      deleteBudget,
       goals,
       addGoal,
       updateGoal,
+      deleteGoal,
     }}>
       {children}
     </AppContext.Provider>
