@@ -17,14 +17,16 @@ import { Badge } from '@/app/components/ui/badge';
 import { Alert, AlertDescription } from '@/app/components/ui/alert';
 
 export function DashboardPage() {
-  const { transactions, categories, budgets, goals, refreshTransactions, refreshBudgets, refreshGoals } = useApp();
+  const { transactions, categories, budgets, goals, refreshBudgets, refreshGoals } = useApp();
   const { user } = useAuth();
   const [selectedMonth] = useState('2026-01');
 
   useEffect(() => {
-    refreshTransactions();
-    refreshBudgets();
-    refreshGoals();
+    const loadData = async () => {
+      await refreshBudgets(); // This fetches transactions and updates budgets
+      await refreshGoals();
+    };
+    loadData();
   }, []);
 
   // Calcular resumo financeiro do mês

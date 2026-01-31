@@ -20,13 +20,17 @@ import {
 import { toast } from 'sonner';
 
 export function BudgetsPage() {
-  const { budgets, categories, deleteBudget, refreshBudgets, refreshCategories } = useApp();
+  const { budgets, categories, deleteBudget, refreshBudgets, refreshCategories, refreshTransactions } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | undefined>();
 
   useEffect(() => {
-    refreshBudgets();
-    refreshCategories();
+    const loadData = async () => {
+      await refreshTransactions();
+      await refreshBudgets();
+      await refreshCategories();
+    };
+    loadData();
   }, []);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [deletingBudgetId, setDeletingBudgetId] = useState<string | null>(null);

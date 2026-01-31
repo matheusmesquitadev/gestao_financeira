@@ -12,6 +12,8 @@ export interface CreateCategoryDto {
   name: string;
   color: string;
   icon?: string;
+  groupId?: number;
+  usuarioId?: number;
   type: 'income' | 'expense';
 }
 
@@ -44,6 +46,7 @@ export const categoryService = {
       grupoId: (data as any).groupId || (data as any).grupoId 
       ? parseInt((data as any).groupId || (data as any).grupoId, 10) // ← CONVERTER
       : undefined,
+      usuarioId: (data as any).usuarioId ? parseInt((data as any).usuarioId, 10) : undefined,
     } as any;
     return api.post<Category>('/categorias', payload);
   },

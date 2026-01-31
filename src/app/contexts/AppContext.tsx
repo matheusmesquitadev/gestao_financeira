@@ -21,7 +21,8 @@ export interface Category {
   icon: string;
   color: string;
   visibility: Visibility;
-  groupId?: string;
+  groupId?: number;
+  usuarioId?: number;
 }
 
 export interface Transaction {
@@ -389,7 +390,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         icon: c.icone ?? c.icon ?? "💰",
         color: c.cor ?? c.color ?? "#10B981",
         visibility: c.grupoId ? "group" : "personal",
-        groupId: c.grupoId ? String(c.grupoId) : undefined,
+        groupId: c.grupoId ? Number(c.grupoId) : undefined,
+        usuarioId: c.usuarioId ? Number(c.usuarioId) : undefined,
       }));
       setCategories(mappedCats);
     } catch (err) {
@@ -423,11 +425,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refreshBudgets = async () => {
     try {
+      // Refresh categories first to ensure we have the latest
+      await refreshCategories();
+
+      // Fetch transactions first to ensure we have the latest
+      const trans = await transactionService.list();
+      const mappedTrans: Transaction[] = (trans as any[]).map((t) => ({
+        id: String(t.id),
+        type: t.tipo === "RECEITA" ? "income" : "expense",
+        amount: Number(t.valor),
+        category: String(t.categoriaId ?? t.categoria?.id ?? ""),
+        categoryName: t.categoria?.nome ?? "Categoria Desconhecida",
+        categoryColor: t.categoria?.cor ?? "#6B7280",
+        categoryIcon: t.categoria?.icone ?? "💰",
+        description: t.descricao ?? "",
+        date: t.data
+          ? new Date(t.data).toISOString()
+          : new Date().toISOString(),
+        visibility: t.grupoId ? "group" : "personal",
+        groupId: t.grupoId ? String(t.grupoId) : undefined,
+      }));
+      setTransactions(mappedTrans.reverse());
+
       const orcamentos = await orcamentoService.list();
       const mappedOrcamentos: Budget[] = (orcamentos as any[]).map((o) => {
         // Calcular spent com base nas transações atuais
         const budgetMonth = `${o.ano}-${String(o.mes).padStart(2, "0")}`;
-        const spent = transactions
+        const spent = mappedTrans
           .filter((t) => {
             const transactionMonth = new Date(t.date)
               .toISOString()
@@ -440,11 +464,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
           })
           .reduce((sum, t) => sum + t.amount, 0);
 
+        // Find category name from updated categories
+        const category = categories.find(c => c.id === String(o.categoriaId));
+        const categoryName = o.categoriaNome ?? category?.name ?? "";
+
         return {
           id: String(o.id),
           categoryId: String(o.categoriaId ?? ""),
-          categoryName: o.categoriaNome ?? "",
-          categoryColor: o.categoriaColor ?? "#10B981",
+          categoryName: categoryName,
+          categoryColor: o.categoriaColor ?? category?.color ?? "#10B981",
           limit: Number(o.valor),
           spent: spent,
           month: budgetMonth,
@@ -506,6 +534,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       icon: category.icon,
       color: category.color,
       grupoId: category.visibility === "group" ? category.groupId : undefined,
+      usuarioId: category.visibility === "personal" ? 1 : undefined,
     } as any;
 
     try {
@@ -519,7 +548,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         icon: c.icone ?? c.icon ?? "💰",
         color: c.cor ?? c.color ?? "#10B981",
         visibility: c.grupoId ? "group" : "personal",
-        groupId: c.grupoId ? String(c.grupoId) : undefined,
+        groupId: c.grupoId ? Number(c.grupoId) : undefined,
+        usuarioId: c.usuarioId ? Number(c.usuarioId) : undefined,
       }));
       setCategories(mappedCats);
     } catch (err) {
@@ -548,7 +578,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           icon: c.icone ?? c.icon ?? "💰",
           color: c.cor ?? c.color ?? "#10B981",
           visibility: c.grupoId ? "group" : "personal",
-          groupId: c.grupoId ? String(c.grupoId) : undefined,
+          groupId: c.grupoId ? Number(c.grupoId) : undefined,
+          usuarioId: c.usuarioId ? Number(c.usuarioId) : undefined,
         }));
         setCategories(mappedCats);
       } catch (err) {
@@ -752,7 +783,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         icon: c.icone ?? c.icon ?? "💰",
         color: c.cor ?? c.color ?? "#10B981",
         visibility: c.grupoId ? "group" : "personal",
-        groupId: c.grupoId ? String(c.grupoId) : undefined,
+        groupId: c.grupoId ? Number(c.grupoId) : undefined,
+        usuarioId: c.usuarioId ? Number(c.usuarioId) : undefined,
       }));
       setCategories(mappedCats);
     } catch (err) {
@@ -774,7 +806,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         icon: c.icone ?? c.icon ?? "💰",
         color: c.cor ?? c.color ?? "#10B981",
         visibility: c.grupoId ? "group" : "personal",
-        groupId: c.grupoId ? String(c.grupoId) : undefined,
+        groupId: c.grupoId ? Number(c.grupoId) : undefined,
+        usuarioId: c.usuarioId ? Number(c.usuarioId) : undefined,
       }));
       setCategories(mappedCats);
     } catch (err) {
