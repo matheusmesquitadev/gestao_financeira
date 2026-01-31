@@ -6,7 +6,7 @@ import { Label } from '@/app/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { Wallet } from 'lucide-react';
-import { ThemeToggle } from '@/app/hooks/themeToggle';
+import { ThemeToggle } from '@/app/hooks/ThemeToggle';
 
 // ← REMOVER as props (interface inteira)
 export function LoginPage() {
