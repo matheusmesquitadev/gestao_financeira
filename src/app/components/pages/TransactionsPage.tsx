@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { Button } from '@/app/components/ui/button';
 import { Input } from '@/app/components/ui/input';
@@ -26,8 +26,13 @@ import {
 import { toast } from 'sonner';
 
 export function TransactionsPage() {
-  const { transactions, deleteTransaction, categories } = useApp();
+  const { transactions, deleteTransaction, categories, refreshTransactions, refreshCategories } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    refreshTransactions();
+    refreshCategories();
+  }, []);
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
